@@ -76,6 +76,32 @@ uv run python -m app.etl.inep_censo_to_parquet \
 uv run pytest -v
 ```
 
+## Deploy em Produção
+
+Como o **verificaDaBase** executa um backend real (**FastAPI + SQLite WAL + DuckDB**), ele precisa de um provedor com suporte a Python/Docker (GitHub Pages serve apenas arquivos estáticos e não executa o backend).
+
+### Opção 1: Deploy em 1 clique no Render (Gratuito via `render.yaml`)
+Acesse: **[Deploy no Render](https://render.com/deploy?repo=https://github.com/jornalistadiogenesluna/verificadordabase)**
+
+Configure no painel do Render as variáveis secretas opcionais:
+- `TRANSPARENCIA_API_KEY` (Portal da Transparência / CGU)
+- `GEMINI_API_KEY` (Transcrição via `gemini-transcribe-1`)
+- `OPENAI_API_KEY` (Transcrição via Whisper)
+
+### Opção 2: Docker / Google Cloud Run / Railway
+```bash
+docker build -t verificadordabase .
+docker run -p 8000:8000 --env-file .env verificadordabase
+```
+
+Para Google Cloud Run:
+```bash
+gcloud run deploy verificadordabase \
+  --source . \
+  --region southamerica-east1 \
+  --allow-unauthenticated
+```
+
 ## Garantias de Engenharia e Governança
 - **Zero mocks em produção:** Quando uma credencial (`TRANSPARENCIA_API_KEY`) ou partição Parquet não está presente, o sistema informa explicitamente e classifica como `Não Verificável por Fonte Oficial` — jamais fabrica números ou converte erro em `0`.
 - **Trilha Criptográfica Persistida:** O SHA-256 é calculado sobre os bytes HTTP brutos recebidos dos servidores oficiais e salvo em tabela `audit_trail` (*append-only*) no SQLite.

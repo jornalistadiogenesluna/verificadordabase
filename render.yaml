@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: verificadordabase
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: TRANSCRIPTION_PROVIDER
+        value: auto
+      - key: GEMINI_TRANSCRIBE_MODEL
+        value: gemini-transcribe-1
+      - key: WHISPER_MODEL
+        value: whisper-1
+      - key: TRANSPARENCIA_API_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: CORS_ORIGINS
+        value: ""
