@@ -1,0 +1,1669 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>checaDaBase - Dados de bases públicas</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    @keyframes spin-slow {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .spin-custom {
+      animation: spin-slow 1s linear infinite;
+    }
+    @keyframes recording-pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.08); opacity: 0.85; }
+    }
+    .recording-active {
+      animation: recording-pulse 1.1s infinite;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col justify-between antialiased">
+
+  <!-- Topbar Institucional -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-sm">
+    <div class="max-w-4xl mx-auto px-4 py-3.5 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="bg-blue-700 text-white w-10 h-10 rounded-lg flex items-center justify-center shadow-sm">
+          <i class="fa-solid fa-magnifying-glass-chart text-lg"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-xl font-bold tracking-tight text-slate-900">checaDaBase</h1>
+            <span class="text-[11px] bg-blue-50 text-blue-700 font-bold px-2 py-0.5 rounded border border-blue-200 uppercase tracking-wider">
+              Áudio & Texto
+            </span>
+          </div>
+          <p class="text-xs text-slate-500">Dados de bases públicas</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Container Principal -->
+  <main class="max-w-3xl mx-auto px-4 py-8 space-y-6 w-full flex-grow">
+
+    <!-- Caixa de Entrada com Áudio, Upload e Texto -->
+    <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-4">
+
+      <!-- Cabeçalho da Entrada com Status de Gravação -->
+      <div class="flex items-center justify-end">
+        <div id="micStatus" class="hidden items-center gap-2 text-xs font-semibold px-3 py-1 rounded-full bg-red-100 text-red-700 border border-red-200">
+          <span class="w-2.5 h-2.5 rounded-full bg-red-600 animate-ping"></span>
+          <span id="micStatusText">Gravando e decodificando áudio...</span>
+        </div>
+      </div>
+
+      <!-- Área de Texto com Indicador de Decodificação -->
+      <div class="relative">
+        <textarea id="claimInput" rows="3"
+          aria-label="Declaração ou trecho transcrito para verificação em bases públicas oficiais"
+          class="w-full p-4 pb-12 border border-slate-300 rounded-lg text-slate-800 text-base focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none transition placeholder-slate-400 resize-y"
+          placeholder="Cole a fala transcrita da entrevista ou clique no botão de microfone abaixo para falar/ouvir o áudio ao vivo..."></textarea>
+
+        <!-- Botões de Áudio embutidos na caixa de texto -->
+        <div class="absolute bottom-2.5 right-2.5 flex items-center gap-1.5 bg-white/90 p-1 rounded-md border border-slate-200">
+
+          <!-- Botão de Microfone (Live Speech-to-Text) -->
+          <button id="btnVoice" type="button" onclick="toggleVoiceRecording()" title="Gravar fala da entrevista pelo microfone (Speech-to-Text)"
+            class="px-3 py-1.5 bg-slate-100 hover:bg-red-50 text-slate-700 hover:text-red-600 rounded text-xs font-semibold flex items-center gap-1.5 transition border border-slate-200">
+            <i id="micIcon" class="fa-solid fa-microphone text-blue-700"></i>
+            <span id="micBtnText">Ouvir / Falar</span>
+          </button>
+
+          <!-- Botão de Upload de Arquivo de Áudio -->
+          <label for="audioFileInput" title="Carregar arquivo de áudio de entrevista (.mp3, .wav, .m4a, .ogg)"
+            class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-xs font-semibold flex items-center gap-1 cursor-pointer transition border border-slate-200">
+            <i class="fa-solid fa-file-audio text-slate-600"></i>
+            <span class="hidden sm:inline">Subir Áudio</span>
+          </label>
+          <input type="file" id="audioFileInput" accept="audio/*" class="hidden" onchange="handleAudioUpload(event)">
+        </div>
+      </div>
+
+      <!-- Barra de Ações Inferior: Limpar e Verificar -->
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="btnClear" type="button" onclick="clearResults()"
+          class="px-4 py-3 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-semibold rounded-lg border border-slate-300 flex items-center justify-center gap-2 transition text-sm">
+          <i class="fa-solid fa-eraser"></i> <span>Limpar</span>
+        </button>
+        <button id="btnCheck" type="button" onclick="processCheck()"
+          class="px-7 py-3 bg-blue-700 hover:bg-blue-800 active:bg-blue-900 text-white font-semibold rounded-lg shadow-sm flex items-center justify-center gap-2.5 transition text-base">
+          <i class="fa-solid fa-check-double"></i> <span>Checar Fontes Oficiais</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Indicador de Carregamento (Loading) -->
+    <div id="loadingBox" class="hidden bg-white border border-blue-200 rounded-xl p-8 text-center space-y-3 shadow-sm">
+      <div class="inline-block text-blue-700 text-3xl spin-custom">
+        <i class="fa-solid fa-circle-notch"></i>
+      </div>
+      <h3 class="text-base font-semibold text-slate-800">Confrontando Entrevista com Registros Públicos...</h3>
+      <p class="text-xs text-slate-500 max-w-md mx-auto">
+        Acessando bases oficiais federais, estaduais e municipais em conformidade com o Código de Ética FENAJ e a Lei de Acesso à Informação.
+      </p>
+    </div>
+
+    <!-- Card de Veredito Oficial -->
+    <div id="resultCard" class="hidden bg-white rounded-xl border border-slate-200 shadow-md overflow-hidden transition-all duration-300">
+
+      <!-- Cabeçalho do Veredito com Ações Rápidas -->
+      <div id="resultHeader" class="px-6 py-4 flex flex-wrap items-center justify-between gap-3 border-b bg-slate-50">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">Classificação da Evidência</span>
+          <div class="flex items-center gap-2.5 mt-1 flex-wrap">
+            <span id="badgeStatus" class="px-3.5 py-1 text-white font-extrabold rounded-md text-lg tracking-wide shadow-sm">
+              <!-- STATUS -->
+            </span>
+            <span id="badgeReliability" class="text-xs bg-white font-bold px-2.5 py-1 rounded border border-slate-300 text-slate-700">
+              <!-- Confiabilidade -->
+            </span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="text-right mr-1">
+            <span class="text-[11px] text-slate-400 block">Tempo de Auditoria</span>
+            <span id="timeElapsed" class="text-xs font-mono font-bold text-slate-700 bg-white px-2 py-0.5 rounded border border-slate-200">
+              <!-- ms -->
+            </span>
+          </div>
+          <button type="button" onclick="clearResults()" title="Limpar Resultado" class="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition border border-transparent hover:border-red-200">
+            <i class="fa-solid fa-trash-can text-sm"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Conteúdo da Auditoria -->
+      <div class="p-6 space-y-5">
+
+        <!-- Trecho da Entrevista Auditado -->
+        <div class="bg-slate-50 p-4 rounded-lg border border-slate-200">
+          <div class="flex items-center justify-between">
+            <h4 class="text-[11px] font-bold uppercase text-slate-400 tracking-wider">Trecho Auditado da Entrevista</h4>
+            <span id="inputTypeBadge" class="text-[10px] bg-slate-200 text-slate-700 px-2 py-0.5 rounded font-mono">Entrada: Texto</span>
+          </div>
+          <p id="auditedText" class="text-slate-800 italic mt-1 text-sm sm:text-base font-medium"></p>
+        </div>
+
+        <!-- Grade Contábil (Exibida dinamicamente apenas quando há valores oficiais de execução) -->
+        <div id="gridAccounting" class="hidden grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+          <div class="bg-slate-50 border border-slate-200 p-2.5 rounded-lg">
+            <span class="text-[10px] uppercase font-bold text-slate-500 block">Dotação Autorizada</span>
+            <span id="valDotacao" class="text-xs sm:text-sm font-semibold text-slate-700">-</span>
+          </div>
+          <div class="bg-amber-50 border border-amber-200 p-2.5 rounded-lg">
+            <span class="text-[10px] uppercase font-bold text-amber-700 block">Empenhado (Reserva)</span>
+            <span id="valEmpenhado" class="text-xs sm:text-sm font-bold text-amber-800">-</span>
+          </div>
+          <div class="bg-slate-50 border border-slate-200 p-2.5 rounded-lg">
+            <span class="text-[10px] uppercase font-bold text-slate-500 block">Liquidado (Atestado)</span>
+            <span id="valLiquidado" class="text-xs sm:text-sm font-semibold text-slate-700">-</span>
+          </div>
+          <div class="bg-emerald-50 border border-emerald-200 p-2.5 rounded-lg">
+            <span class="text-[10px] uppercase font-bold text-emerald-700 block">Pago Efetivo (Real)</span>
+            <span id="valPago" class="text-xs sm:text-sm font-bold text-emerald-800">-</span>
+          </div>
+        </div>
+
+        <!-- Síntese Técnica FENAJ -->
+        <div class="space-y-1.5">
+          <h4 class="text-xs font-bold uppercase text-slate-600 tracking-wider flex items-center gap-1.5">
+            <i class="fa-solid fa-file-contract text-blue-700"></i> Síntese Técnica e Confronto Oficial:
+          </h4>
+          <div id="techSummary" class="text-sm text-slate-700 leading-relaxed bg-white border border-slate-200 p-4 rounded-lg space-y-2"></div>
+        </div>
+
+        <!-- SEÇÃO DE TRANSPARÊNCIA: LINKS DIRETOS PARA AUDITORIA CIDADÃ -->
+        <div class="bg-blue-50/70 border border-blue-200 rounded-lg p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold uppercase text-blue-900 tracking-wider flex items-center gap-1.5">
+              <i class="fa-solid fa-arrow-up-right-from-square text-blue-700"></i> Fontes Oficiais e Links para Auditoria Cidadã:
+            </h4>
+            <span class="text-[10px] bg-blue-100 text-blue-800 px-2 py-0.5 rounded font-semibold">100% Auditável</span>
+          </div>
+          <p class="text-xs text-blue-800 leading-relaxed">
+            Em conformidade com a Lei de Acesso à Informação (Lei nº 12.527/2011), confira os dados diretamente na fonte pública expedidora:
+          </p>
+          <div id="sourceLinksContainer" class="space-y-1.5 pt-1"></div>
+        </div>
+
+        <!-- SEÇÃO DE EXPORTAÇÃO E COMPARTILHAMENTO -->
+        <div class="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="text-xs font-bold uppercase text-slate-700 tracking-wider flex items-center gap-1.5">
+              <i class="fa-solid fa-share-nodes text-blue-700"></i> Exportar e Compartilhar Checagem:
+            </h4>
+            <span id="copyFeedback" class="hidden text-xs text-emerald-700 font-bold bg-emerald-100 px-2 py-0.5 rounded animate-pulse">
+              <i class="fa-solid fa-check"></i> Copiado com Sucesso!
+            </span>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="copyToClipboard()" class="px-3 py-2 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold rounded-md border border-slate-300 shadow-sm flex items-center gap-1.5 transition">
+              <i class="fa-solid fa-copy text-slate-500"></i> Copiar Checagem
+            </button>
+            <button type="button" onclick="shareWhatsApp()" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-md shadow-sm flex items-center gap-1.5 transition">
+              <i class="fa-brands fa-whatsapp text-sm"></i> WhatsApp
+            </button>
+            <button type="button" onclick="shareTelegram()" class="px-3 py-2 bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold rounded-md shadow-sm flex items-center gap-1.5 transition">
+              <i class="fa-brands fa-telegram text-sm"></i> Telegram
+            </button>
+            <button type="button" onclick="shareSMS()" class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-md shadow-sm flex items-center gap-1.5 transition">
+              <i class="fa-solid fa-comment-sms text-sm"></i> SMS
+            </button>
+            <button type="button" onclick="shareEmail()" class="px-3 py-2 bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold rounded-md shadow-sm flex items-center gap-1.5 transition">
+              <i class="fa-solid fa-envelope text-sm"></i> E-mail
+            </button>
+            <button type="button" onclick="shareInstagram()" class="px-3 py-2 bg-gradient-to-r from-purple-600 via-pink-600 to-amber-500 hover:opacity-90 text-white text-xs font-semibold rounded-md shadow-sm flex items-center gap-1.5 transition">
+              <i class="fa-brands fa-instagram text-sm"></i> Instagram
+            </button>
+          </div>
+        </div>
+
+        <!-- Rodapé do Card -->
+        <div class="pt-2 border-t border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between text-xs text-slate-400 gap-2">
+          <span>Órgão Fiscalizador: <strong id="baseOrigin" class="text-slate-600">-</strong></span>
+          <span>Regime: <strong>Imutável (Read-Only)</strong> | FENAJ & LAI</span>
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Rodapé Institucional -->
+  <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500">
+    <div class="max-w-4xl mx-auto px-4 flex flex-col sm:flex-row justify-between items-center gap-2">
+      <span><strong>checaDaBase</strong> • Dados de bases públicas</span>
+      <span>Reconhecimento de Voz & Bases Oficiais Primárias</span>
+    </div>
+  </footer>
+
+  <!-- Motor de Verificação em Tempo Real (Sem Banco de Dados — Consulta Direta a APIs Públicas Oficiais) -->
+  <script>
+    let currentCheckData = null;
+    let isRecording = false;
+    let recognition = null;
+    let finalTranscriptBuffer = "";
+    let lastInputMode = "Texto";
+    let localWhisperPipeline = null;
+
+    // =========================================================================
+    // 1. TABELA DE UFs -> CÓDIGO IBGE (27 ESTADOS + DF)
+    // =========================================================================
+    const UF_IBGE = {
+      RO: { code: "11", nome: "Rondônia" },
+      AC: { code: "12", nome: "Acre" },
+      AM: { code: "13", nome: "Amazonas" },
+      RR: { code: "14", nome: "Roraima" },
+      PA: { code: "15", nome: "Pará" },
+      AP: { code: "16", nome: "Amapá" },
+      TO: { code: "17", nome: "Tocantins" },
+      MA: { code: "21", nome: "Maranhão" },
+      PI: { code: "22", nome: "Piauí" },
+      CE: { code: "23", nome: "Ceará" },
+      RN: { code: "24", nome: "Rio Grande do Norte" },
+      PB: { code: "25", nome: "Paraíba" },
+      PE: { code: "26", nome: "Pernambuco" },
+      AL: { code: "27", nome: "Alagoas" },
+      SE: { code: "28", nome: "Sergipe" },
+      BA: { code: "29", nome: "Bahia" },
+      MG: { code: "31", nome: "Minas Gerais" },
+      ES: { code: "32", nome: "Espírito Santo" },
+      RJ: { code: "33", nome: "Rio de Janeiro" },
+      SP: { code: "35", nome: "São Paulo" },
+      PR: { code: "41", nome: "Paraná" },
+      SC: { code: "42", nome: "Santa Catarina" },
+      RS: { code: "43", nome: "Rio Grande do Sul" },
+      MS: { code: "50", nome: "Mato Grosso do Sul" },
+      MT: { code: "51", nome: "Mato Grosso" },
+      GO: { code: "52", nome: "Goiás" },
+      DF: { code: "53", nome: "Distrito Federal" }
+    };
+
+    const ESTADO_NOME_PARA_UF = [
+      ["rio grande do norte", "RN"], ["rio grande do sul", "RS"], ["mato grosso do sul", "MS"],
+      ["distrito federal", "DF"], ["espirito santo", "ES"], ["rio de janeiro", "RJ"],
+      ["santa catarina", "SC"], ["minas gerais", "MG"], ["mato grosso", "MT"],
+      ["sao paulo", "SP"], ["pernambuco", "PE"], ["tocantins", "TO"], ["amazonas", "AM"],
+      ["maranhao", "MA"], ["rondonia", "RO"], ["alagoas", "AL"], ["paraiba", "PB"],
+      ["roraima", "RR"], ["sergipe", "SE"], ["parana", "PR"], ["amapa", "AP"],
+      ["bahia", "BA"], ["ceara", "CE"], ["goias", "GO"], ["piaui", "PI"],
+      ["acre", "AC"], ["para", "PA"]
+    ];
+
+    function normalizeText(str) {
+      return (str || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
+    }
+
+    function detectUF(text) {
+      const norm = normalizeText(text);
+      for (const [nome, sigla] of ESTADO_NOME_PARA_UF) {
+        const re = new RegExp(`\\b${nome}\\b`, "i");
+        if (re.test(norm)) return { sigla, ...UF_IBGE[sigla] };
+      }
+      const matchSigla = text.match(/\b(AC|AL|AM|AP|BA|CE|DF|ES|GO|MA|MG|MS|MT|PA|PB|PE|PI|PR|RJ|RN|RO|RR|RS|SC|SE|SP|TO)\b/);
+      if (matchSigla) {
+        const sigla = matchSigla[1];
+        return { sigla, ...UF_IBGE[sigla] };
+      }
+      return null;
+    }
+
+    function parseBrazilianNumber(raw) {
+      let s = String(raw).trim();
+      if (s.includes(".") && s.includes(",")) {
+        s = s.replace(/\./g, "").replace(",", ".");
+      } else if (s.includes(",")) {
+        s = s.replace(",", ".");
+      } else if ((s.match(/\./g) || []).length > 1) {
+        s = s.replace(/\./g, "");
+      } else {
+        const parts = s.split(".");
+        if (parts.length === 2 && parts[1].length === 3 && /^\d+$/.test(parts[0])) {
+          s = parts[0] + parts[1];
+        }
+      }
+      const n = Number(s);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function extractNumericClaim(text) {
+      // 1. Percentual explícito (ex.: "5,2%", "13,75 por cento")
+      const pctMatch = text.match(/(\d{1,4}(?:[.,]\d{1,4})?)\s*(?:%|por\s*cento)/i);
+      if (pctMatch) {
+        return { value: parseBrazilianNumber(pctMatch[1]), unit: "pct" };
+      }
+
+      // 2. Valor com escala (trilhões / bilhões / milhões / mil)
+      const scaleMatch = text.match(/(?:r\$\s*)?(\d{1,3}(?:\.\d{3})+|\d+(?:[.,]\d+)?)\s*(trilh(?:ão|ões|ao|oes)|bilh(?:ão|ões|ao|oes)|milh(?:ão|ões|ao|oes)|mil)\b/i);
+      if (scaleMatch) {
+        const base = parseBrazilianNumber(scaleMatch[1]);
+        const unitWord = normalizeText(scaleMatch[2]);
+        let mult = 1;
+        if (unitWord.startsWith("trilh")) mult = 1e12;
+        else if (unitWord.startsWith("bilh")) mult = 1e9;
+        else if (unitWord.startsWith("milh")) mult = 1e6;
+        else if (unitWord === "mil") mult = 1e3;
+        return { value: base !== null ? base * mult : null, unit: "scaled" };
+      }
+
+      // 3. Moeda direta (R$ 1.621,00 / R$ 5,80)
+      const brlMatch = text.match(/r\$\s*(\d{1,3}(?:\.\d{3})*(?:,\d{1,2})?|\d+(?:[.,]\d{1,4})?)/i);
+      if (brlMatch) {
+        return { value: parseBrazilianNumber(brlMatch[1]), unit: "brl" };
+      }
+
+      // 4. Número solto removendo anos (1990..2035) e "12 meses" / "14 anos" / "15 anos"
+      const cleaned = text
+        .replace(/\b(199\d|20[0-3]\d)\b/g, " ")
+        .replace(/\b12\s*meses\b/gi, " ")
+        .replace(/\b(?:14|15)\s*anos\b/gi, " ");
+      const plainMatch = cleaned.match(/\b(\d{1,3}(?:\.\d{3})+|\d+(?:[.,]\d{1,4})?)\b/);
+      if (plainMatch) {
+        return { value: parseBrazilianNumber(plainMatch[1]), unit: "plain" };
+      }
+
+      return { value: null, unit: null };
+    }
+
+    function formatNumberBR(num, decimals = 2) {
+      return new Intl.NumberFormat("pt-BR", {
+        minimumFractionDigits: decimals,
+        maximumFractionDigits: decimals
+      }).format(num);
+    }
+
+    function formatIntBR(num) {
+      return new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 0 }).format(num);
+    }
+
+    function formatBRL(num) {
+      return new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" }).format(num);
+    }
+
+    function classifyNumericComparison(claimed, official) {
+      if (claimed === null || claimed === undefined || !Number.isFinite(official)) {
+        return {
+          status: "Não Verificável por Fonte Oficial",
+          statusClass: "bg-slate-600",
+          diffPct: null
+        };
+      }
+      if (official === 0) {
+        return claimed === 0
+          ? { status: "Verdade", statusClass: "bg-emerald-600", diffPct: 0 }
+          : { status: "Falso", statusClass: "bg-red-600", diffPct: 100 };
+      }
+      const rel = Math.abs(claimed - official) / Math.abs(official);
+      const diffPct = Math.round(rel * 10000) / 100;
+      if (rel <= 0.05) return { status: "Verdade", statusClass: "bg-emerald-600", diffPct };
+      if (rel <= 0.30) return { status: "Impreciso", statusClass: "bg-amber-500", diffPct };
+      return { status: "Falso", statusClass: "bg-red-600", diffPct };
+    }
+
+    async function sha256Text(rawText) {
+      try {
+        if (!window.crypto || !window.crypto.subtle) return "";
+        const buf = new TextEncoder().encode(rawText);
+        const hashBuf = await window.crypto.subtle.digest("SHA-256", buf);
+        return Array.from(new Uint8Array(hashBuf)).map(b => b.toString(16).padStart(2, "0")).join("");
+      } catch (_) {
+        return "";
+      }
+    }
+
+    async function fetchOfficialJson(url, timeoutMs = 8500) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const resp = await fetch(url, {
+          method: "GET",
+          headers: { "Accept": "application/json" },
+          signal: controller.signal
+        });
+        const rawText = await resp.text();
+        if (!resp.ok) {
+          throw new Error(`HTTP ${resp.status}`);
+        }
+        const data = JSON.parse(rawText);
+        const sha256 = await sha256Text(rawText);
+        return { data, sha256, status: resp.status, url };
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    function safeHttpUrl(url) {
+      try {
+        const u = new URL(url);
+        if (u.protocol === "https:" || u.protocol === "http:") return u.toString();
+      } catch (_) {}
+      return null;
+    }
+
+    // =========================================================================
+    // 2. RECONHECIMENTO DE VOZ AO VIVO (WEB SPEECH API CORRIGIDA)
+    // =========================================================================
+    function initSpeechRecognition() {
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRecognition) return null;
+
+      const rec = new SpeechRecognition();
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.lang = "pt-BR";
+
+      rec.onstart = function () {
+        isRecording = true;
+        finalTranscriptBuffer = document.getElementById("claimInput").value.trim();
+        if (finalTranscriptBuffer) finalTranscriptBuffer += " ";
+        updateRecordingUI(true, "Gravando e decodificando áudio...");
+      };
+
+      rec.onresult = function (event) {
+        let interim = "";
+        for (let i = event.resultIndex; i < event.results.length; ++i) {
+          const piece = event.results[i][0].transcript;
+          if (event.results[i].isFinal) {
+            finalTranscriptBuffer += piece.trim() + " ";
+          } else {
+            interim += piece;
+          }
+        }
+        document.getElementById("claimInput").value = (finalTranscriptBuffer + interim).trim();
+        lastInputMode = "Áudio (Microfone)";
+      };
+
+      rec.onerror = function (event) {
+        if (event.error === "not-allowed") {
+          alert("Permissão de microfone negada. Permita o acesso ao microfone no navegador para gravar trechos de entrevistas.");
+        }
+        stopRecording();
+      };
+
+      rec.onend = function () {
+        stopRecording();
+      };
+
+      return rec;
+    }
+
+    function toggleVoiceRecording() {
+      if (!recognition) {
+        recognition = initSpeechRecognition();
+        if (!recognition) {
+          alert("Seu navegador não suporta a API de Reconhecimento de Voz nativa. Recomendamos utilizar o Google Chrome ou Microsoft Edge.");
+          return;
+        }
+      }
+
+      if (isRecording) {
+        recognition.stop();
+        stopRecording();
+      } else {
+        try {
+          recognition.start();
+        } catch (e) {
+          console.error(e);
+        }
+      }
+    }
+
+    function updateRecordingUI(active, statusLabel) {
+      const statusBox = document.getElementById("micStatus");
+      const statusText = document.getElementById("micStatusText");
+      const micBtn = document.getElementById("btnVoice");
+      const micIcon = document.getElementById("micIcon");
+      const micBtnText = document.getElementById("micBtnText");
+
+      if (statusLabel) statusText.textContent = statusLabel;
+
+      if (active) {
+        statusBox.classList.remove("hidden");
+        statusBox.classList.add("flex");
+        micBtn.classList.add("bg-red-500", "text-white", "recording-active");
+        micBtn.classList.remove("bg-slate-100", "text-slate-700");
+        micIcon.className = "fa-solid fa-microphone-lines text-white";
+        micBtnText.textContent = "Parar Gravação";
+      } else {
+        statusBox.classList.add("hidden");
+        statusBox.classList.remove("flex");
+        micBtn.classList.remove("bg-red-500", "text-white", "recording-active");
+        micBtn.classList.add("bg-slate-100", "text-slate-700");
+        micIcon.className = "fa-solid fa-microphone text-blue-700";
+        micBtnText.textContent = "Ouvir / Falar";
+      }
+    }
+
+    function stopRecording() {
+      isRecording = false;
+      updateRecordingUI(false, "Gravando e decodificando áudio...");
+    }
+
+    document.getElementById("claimInput").addEventListener("input", function () {
+      if (!isRecording) {
+        lastInputMode = "Texto";
+      }
+    });
+
+    // =========================================================================
+    // 3. TRANSCRIÇÃO REAL DE ARQUIVO DE ÁUDIO NO PRÓPRIO NAVEGADOR (SEM SERVIDOR)
+    // =========================================================================
+    async function decodeAudioFileToMono16k(file) {
+      const arrayBuffer = await file.arrayBuffer();
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) throw new Error("AudioContext indisponível neste navegador.");
+
+      const audioCtx = new AudioCtx({ sampleRate: 16000 });
+      try {
+        const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer);
+        if (audioBuffer.numberOfChannels === 1) {
+          return audioBuffer.getChannelData(0);
+        }
+        const left = audioBuffer.getChannelData(0);
+        const right = audioBuffer.getChannelData(1);
+        const mono = new Float32Array(left.length);
+        for (let i = 0; i < left.length; i++) {
+          mono[i] = (left[i] + right[i]) / 2;
+        }
+        return mono;
+      } finally {
+        await audioCtx.close();
+      }
+    }
+
+    async function handleAudioUpload(event) {
+      const inputEl = event.target;
+      const file = inputEl.files && inputEl.files[0];
+      if (!file) return;
+
+      const statusBox = document.getElementById("micStatus");
+      const statusText = document.getElementById("micStatusText");
+      const btnCheck = document.getElementById("btnCheck");
+
+      statusBox.classList.remove("hidden");
+      statusBox.classList.add("flex");
+      statusText.textContent = `Decodificando áudio local (${file.name})...`;
+      btnCheck.disabled = true;
+
+      try {
+        const pcm16k = await decodeAudioFileToMono16k(file);
+
+        if (!localWhisperPipeline) {
+          statusText.textContent = "Carregando motor de transcrição local no navegador (1ª vez)...";
+          const { pipeline } = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.4.0");
+          localWhisperPipeline = await pipeline(
+            "automatic-speech-recognition",
+            "Xenova/whisper-tiny",
+            {
+              progress_callback: (info) => {
+                if (info && typeof info.progress === "number") {
+                  statusText.textContent = `Carregando modelo de voz local: ${Math.round(info.progress)}%`;
+                }
+              }
+            }
+          );
+        }
+
+        statusText.textContent = `Transcrevendo "${file.name}" localmente (sem envio a servidor)...`;
+        const output = await localWhisperPipeline(pcm16k, {
+          language: "portuguese",
+          task: "transcribe",
+          chunk_length_s: 30,
+          stride_length_s: 5
+        });
+
+        const transcript = (output && output.text ? output.text : "").trim();
+        if (!transcript) {
+          throw new Error("Não foi possível detectar fala inteligível no arquivo enviado.");
+        }
+
+        document.getElementById("claimInput").value = transcript;
+        lastInputMode = `Arquivo Áudio (${file.name})`;
+      } catch (err) {
+        alert(
+          `Não foi possível transcrever o arquivo "${file.name}" automaticamente no navegador (${err.message}). ` +
+          "Você pode usar o botão 'Ouvir / Falar' (microfone ao vivo) ou colar a transcrição no campo de texto."
+        );
+      } finally {
+        statusBox.classList.add("hidden");
+        statusBox.classList.remove("flex");
+        statusText.textContent = "Gravando e decodificando áudio...";
+        btnCheck.disabled = false;
+        inputEl.value = "";
+      }
+    }
+
+    // =========================================================================
+    // 4. CONECTORES AO VIVO EM BASES PÚBLICAS OFICIAIS (READ-ONLY, SEM BANCO)
+    // =========================================================================
+    async function verifyBCBSGS({ serieId, label, unit, decimals, claimed, text, scaleFactor = 1 }) {
+      const apiUrl = `https://api.bcb.gov.br/dados/serie/bcdata.sgs.${serieId}/dados/ultimos/1?formato=json`;
+      const res = await fetchOfficialJson(apiUrl);
+      const latest = Array.isArray(res.data) && res.data.length ? res.data[res.data.length - 1] : null;
+      if (!latest || latest.valor === undefined) {
+        throw new Error("Série sem registros retornados pelo Banco Central.");
+      }
+
+      const rawVal = parseBrazilianNumber(latest.valor);
+      const officialVal = rawVal * scaleFactor;
+      const dataRef = latest.data || "N/D";
+      const cmp = classifyNumericComparison(claimed.value, officialVal);
+
+      const officialFmt = unit === "R$"
+        ? formatBRL(officialVal)
+        : `${formatNumberBR(officialVal, decimals)} ${unit}`;
+
+      const paragraphs = [
+        {
+          title: "1. Dado Primário Oficial:",
+          body: `Os registros diretos da API do Banco Central do Brasil (Série SGS #${serieId} — ${label}) apontam ${officialFmt} na data de referência ${dataRef}.`
+        }
+      ];
+
+      if (claimed.value !== null) {
+        const claimedFmt = unit === "R$" ? formatBRL(claimed.value) : `${formatNumberBR(claimed.value, decimals)} ${unit}`;
+        paragraphs.push({
+          title: "2. Confronto com a Afirmação:",
+          body: `A declaração citou ${claimedFmt}, apresentando desvio relativo de ${formatNumberBR(cmp.diffPct, 2)}% frente ao dado oficial (${officialFmt}). Critério FENAJ: <= 5% = Verdade; 5% a 30% = Impreciso; > 30% = Falso.`
+        });
+      } else {
+        paragraphs.push({
+          title: "2. Confronto com a Afirmação:",
+          body: "A declaração não apresentou um número explícito para confronto matemático; exibe-se o último valor oficial publicado pelo Banco Central sem atribuir veredito binário."
+        });
+      }
+
+      if (res.sha256) {
+        paragraphs.push({
+          title: "3. Integridade da Consulta (Read-Only):",
+          body: `Resposta HTTP ${res.status} recebida diretamente do servidor oficial (SHA-256: ${res.sha256.slice(0, 24)}...).`
+        });
+      }
+
+      return {
+        status: cmp.status,
+        statusClass: cmp.statusClass,
+        reliability: "Nível 4 - Série Estatística Oficial (BCB/SGS)",
+        base: `Banco Central do Brasil (SGS Série ${serieId})`,
+        paragraphs,
+        rawSummary: `${label}: ${officialFmt} em ${dataRef} (BCB SGS #${serieId}).${cmp.diffPct !== null ? ` Desvio relativo da declaração: ${formatNumberBR(cmp.diffPct, 2)}%.` : ""}`,
+        links: [
+          {
+            nome: `API Oficial BCB / SGS (Série ${serieId} — JSON ao vivo)`,
+            url: apiUrl,
+            descricao: `Dado bruto retornado diretamente pelo Banco Central do Brasil (${label}).`
+          },
+          {
+            nome: "Banco Central do Brasil — Portal SGS",
+            url: "https://www3.bcb.gov.br/sgspub/",
+            descricao: "Sistema Gerenciador de Séries Temporais para conferência da série histórica completa."
+          }
+        ]
+      };
+    }
+
+    async function verifyIBGEDesemprego(claimed, ufInfo) {
+      const nivel = ufInfo ? `n3/${ufInfo.code}` : "n1/all";
+      const apiUrl = `https://apisidra.ibge.gov.br/values/t/4099/${nivel}/v/4099/p/last%201`;
+      const res = await fetchOfficialJson(apiUrl);
+      const row = Array.isArray(res.data) && res.data.length > 1 ? res.data[1] : null;
+      if (!row || !row.V || row.V === "...") throw new Error("Sem dado consolidado na tabela 4099 do IBGE.");
+
+      const officialVal = parseBrazilianNumber(row.V);
+      const territorio = row.D1N || (ufInfo ? ufInfo.nome : "Brasil");
+      const periodo = row.D3N || "último trimestre";
+      const cmp = classifyNumericComparison(claimed.value, officialVal);
+
+      const paragraphs = [
+        {
+          title: "1. Dado Primário Oficial:",
+          body: `A PNAD Contínua (IBGE / SIDRA Tabela 4099) registra taxa de desocupação de ${formatNumberBR(officialVal, 1)}% em ${territorio} no ${periodo}.`
+        }
+      ];
+
+      if (claimed.value !== null) {
+        paragraphs.push({
+          title: "2. Confronto com a Afirmação:",
+          body: `O valor informado (${formatNumberBR(claimed.value, 2)}%) apresenta desvio relativo de ${formatNumberBR(cmp.diffPct, 2)}% frente à taxa oficial do IBGE (${formatNumberBR(officialVal, 1)}%).`
+        });
+      } else {
+        paragraphs.push({
+          title: "2. Confronto com a Afirmação:",
+          body: "Nenhum percentual explícito foi informado na declaração; exibe-se a taxa oficial mais recente da PNAD Contínua."
+        });
+      }
+
+      if (res.sha256) {
+        paragraphs.push({
+          title: "3. Integridade da Consulta (Read-Only):",
+          body: `Consulta direta à API SIDRA/IBGE (HTTP ${res.status} | SHA-256: ${res.sha256.slice(0, 24)}...).`
+        });
+      }
+
+      return {
+        status: cmp.status,
+        statusClass: cmp.statusClass,
+        reliability: "Nível 4 - Estatística Oficial Consolidada (IBGE / PNAD)",
+        base: "IBGE — Sistema SIDRA (Tabela 4099 / PNAD Contínua)",
+        paragraphs,
+        rawSummary: `Taxa de desocupação oficial (${territorio}, ${periodo}): ${formatNumberBR(officialVal, 1)}% segundo o IBGE (PNAD Contínua).`,
+        links: [
+          {
+            nome: "IBGE SIDRA — Tabela 4099 (Taxa de Desocupação)",
+            url: "https://sidra.ibge.gov.br/tabela/4099",
+            descricao: "Consulta oficial por Brasil e Unidades da Federação (PNAD Contínua Trimestral)."
+          },
+          {
+            nome: "Endpoint JSON Oficial Consultável (API SIDRA)",
+            url: apiUrl,
+            descricao: "Retorno bruto oficial obtido diretamente do servidor do IBGE."
+          }
+        ]
+      };
+    }
+
+    async function verifyIBGEIpca(claimed) {
+      const apiUrl = "https://apisidra.ibge.gov.br/values/t/1737/n1/all/v/2265/p/last%201";
+      const res = await fetchOfficialJson(apiUrl);
+      const row = Array.isArray(res.data) && res.data.length > 1 ? res.data[1] : null;
+      if (!row || !row.V || row.V === "...") throw new Error("Sem dado consolidado de IPCA no IBGE.");
+
+      const officialVal = parseBrazilianNumber(row.V);
+      const periodo = row.D3N || "último mês";
+      const cmp = classifyNumericComparison(claimed.value, officialVal);
+
+      const paragraphs = [
+        {
+          title: "1. Dado Primário Oficial:",
+          body: `O IPCA acumulado em 12 meses homologado pelo IBGE (SIDRA Tabela 1737, variável 2265) é de ${formatNumberBR(officialVal, 2)}% (referência: ${periodo}).`
+        }
+      ];
+
+      if (claimed.value !== null) {
+        paragraphs.push({
+          title: "2. Confronto com a Afirmação:",
+          body: `O percentual citado (${formatNumberBR(claimed.value, 2)}%) apresenta desvio relativo de ${formatNumberBR(cmp.diffPct, 2)}% em relação ao IPCA oficial (${formatNumberBR(officialVal, 2)}%).`
+        });
+      } else {
+        paragraphs.push({
+          title: "2. Confronto com a Afirmação:",
+          body: "Nenhum número específico foi citado na frase para confronto matemático; exibe-se o IPCA oficial acumulado em 12 meses."
+        });
+      }
+
+      if (res.sha256) {
+        paragraphs.push({
+          title: "3. Integridade da Consulta (Read-Only):",
+          body: `Consulta direta à API SIDRA/IBGE (HTTP ${res.status} | SHA-256: ${res.sha256.slice(0, 24)}...).`
+        });
+      }
+
+      return {
+        status: cmp.status,
+        statusClass: cmp.statusClass,
+        reliability: "Nível 4 - Índice Oficial de Inflação (IBGE / IPCA)",
+        base: "IBGE — Sistema SIDRA (Tabela 1737 / IPCA)",
+        paragraphs,
+        rawSummary: `IPCA acumulado em 12 meses (${periodo}): ${formatNumberBR(officialVal, 2)}% segundo o IBGE.`,
+        links: [
+          {
+            nome: "IBGE SIDRA — Tabela 1737 (IPCA Oficial)",
+            url: "https://sidra.ibge.gov.br/tabela/1737",
+            descricao: "Série histórica oficial da inflação medida pelo IBGE."
+          },
+          {
+            nome: "Endpoint JSON Oficial Consultável (API SIDRA)",
+            url: apiUrl,
+            descricao: "Dado bruto retornado diretamente pela API do IBGE."
+          }
+        ]
+      };
+    }
+
+    async function verifyIBGEPopulacao(claimed, ufInfo) {
+      const nivel = ufInfo ? `n3/${ufInfo.code}` : "n1/all";
+      const apiUrl = `https://apisidra.ibge.gov.br/values/t/4714/${nivel}/v/93/p/last%201`;
+      const res = await fetchOfficialJson(apiUrl);
+      const row = Array.isArray(res.data) && res.data.length > 1 ? res.data[1] : null;
+      if (!row || !row.V || row.V === "...") throw new Error("Sem dado populacional no IBGE.");
+
+      const officialVal = parseBrazilianNumber(row.V);
+      const territorio = row.D1N || (ufInfo ? ufInfo.nome : "Brasil");
+      const ano = row.D3N || "Censo";
+      const cmp = classifyNumericComparison(claimed.value, officialVal);
+
+      const paragraphs = [
+        {
+          title: "1. Dado Primário Oficial:",
+          body: `O Censo Demográfico do IBGE (Tabela 4714, ano ${ano}) contabiliza ${formatIntBR(officialVal)} habitantes em ${territorio}.`
+        }
+      ];
+
+      if (claimed.value !== null) {
+        paragraphs.push({
+          title: "2. Confronto com a Afirmação:",
+          body: `A população citada (${formatIntBR(claimed.value)} habitantes) apresenta desvio relativo de ${formatNumberBR(cmp.diffPct, 2)}% frente ao dado censitário oficial (${formatIntBR(officialVal)}).`
+        });
+      } else {
+        paragraphs.push({
+          title: "2. Confronto com a Afirmação:",
+          body: "Nenhum número populacional específico foi informado na declaração; exibe-se o total oficial do Censo Demográfico."
+        });
+      }
+
+      if (res.sha256) {
+        paragraphs.push({
+          title: "3. Integridade da Consulta (Read-Only):",
+          body: `Consulta direta à API SIDRA/IBGE (HTTP ${res.status} | SHA-256: ${res.sha256.slice(0, 24)}...).`
+        });
+      }
+
+      return {
+        status: cmp.status,
+        statusClass: cmp.statusClass,
+        reliability: "Nível 5 - Censo Demográfico Oficial (IBGE)",
+        base: "IBGE — Censo Demográfico (SIDRA Tabela 4714)",
+        paragraphs,
+        rawSummary: `População oficial de ${territorio} (Censo ${ano}): ${formatIntBR(officialVal)} habitantes (IBGE).`,
+        links: [
+          {
+            nome: "IBGE SIDRA — Tabela 4714 (Censo Demográfico)",
+            url: "https://sidra.ibge.gov.br/tabela/4714",
+            descricao: "População residente oficial por Brasil, Estados e Municípios."
+          },
+          {
+            nome: "Endpoint JSON Oficial Consultável (API SIDRA)",
+            url: apiUrl,
+            descricao: "Retorno bruto obtido diretamente do servidor do IBGE."
+          }
+        ]
+      };
+    }
+
+    async function verifyIBGEPibVariacao(claimed) {
+      const apiUrl = "https://apisidra.ibge.gov.br/values/t/5932/n1/all/v/6561/c11255/90707/p/last%201";
+      const res = await fetchOfficialJson(apiUrl);
+      const row = Array.isArray(res.data) && res.data.length > 1 ? res.data[1] : null;
+      if (!row || !row.V || row.V === "...") throw new Error("Sem dado de PIB no IBGE.");
+
+      const officialVal = parseBrazilianNumber(row.V);
+      const periodo = row.D4N || "último trimestre";
+      const cmp = classifyNumericComparison(claimed.value, officialVal);
+
+      const paragraphs = [
+        {
+          title: "1. Dado Primário Oficial:",
+          body: `As Contas Nacionais Trimestrais do IBGE (Tabela 5932) indicam variação do PIB de ${formatNumberBR(officialVal, 1)}% no ${periodo} (frente ao mesmo período do ano anterior).`
+        }
+      ];
+
+      if (claimed.value !== null) {
+        paragraphs.push({
+          title: "2. Confronto com a Afirmação:",
+          body: `A taxa declarada (${formatNumberBR(claimed.value, 2)}%) apresenta desvio relativo de ${formatNumberBR(cmp.diffPct, 2)}% frente ao índice oficial do IBGE (${formatNumberBR(officialVal, 1)}%).`
+        });
+      } else {
+        paragraphs.push({
+          title: "2. Confronto com a Afirmação:",
+          body: "Nenhum percentual numérico foi citado; exibe-se a variação trimestral mais recente do PIB publicada pelo IBGE."
+        });
+      }
+
+      return {
+        status: cmp.status,
+        statusClass: cmp.statusClass,
+        reliability: "Nível 4 - Contas Nacionais Oficiais (IBGE)",
+        base: "IBGE — Sistema de Contas Nacionais (Tabela 5932)",
+        paragraphs,
+        rawSummary: `Variação oficial do PIB (${periodo}, vs. mesmo trimestre do ano anterior): ${formatNumberBR(officialVal, 1)}% (IBGE).`,
+        links: [
+          {
+            nome: "IBGE SIDRA — Tabela 5932 (PIB Trimestral)",
+            url: "https://sidra.ibge.gov.br/tabela/5932",
+            descricao: "Taxas de variação do Produto Interno Bruto a preços de mercado."
+          },
+          {
+            nome: "Endpoint JSON Oficial Consultável (API SIDRA)",
+            url: apiUrl,
+            descricao: "Dado bruto oficial do IBGE."
+          }
+        ]
+      };
+    }
+
+    async function verifyIBGERendimento(claimed) {
+      const apiUrl = "https://apisidra.ibge.gov.br/values/t/5436/n1/all/v/5932/c2/6794/p/last%201";
+      const res = await fetchOfficialJson(apiUrl);
+      const row = Array.isArray(res.data) && res.data.length > 1 ? res.data[1] : null;
+      if (!row || !row.V || row.V === "...") throw new Error("Sem dado de rendimento no IBGE.");
+
+      const officialVal = parseBrazilianNumber(row.V);
+      const periodo = row.D4N || "último trimestre";
+      const cmp = classifyNumericComparison(claimed.value, officialVal);
+
+      const paragraphs = [
+        {
+          title: "1. Dado Primário Oficial:",
+          body: `O rendimento médio mensal real habitual do trabalho principal (IBGE / PNAD Contínua, Tabela 5436) é de ${formatBRL(officialVal)} no ${periodo}.`
+        }
+      ];
+
+      if (claimed.value !== null) {
+        paragraphs.push({
+          title: "2. Confronto com a Afirmação:",
+          body: `O valor citado (${formatBRL(claimed.value)}) apresenta desvio relativo de ${formatNumberBR(cmp.diffPct, 2)}% frente ao rendimento oficial (${formatBRL(officialVal)}).`
+        });
+      } else {
+        paragraphs.push({
+          title: "2. Confronto com a Afirmação:",
+          body: "Nenhum valor em reais foi citado para confronto; exibe-se o rendimento médio real oficial."
+        });
+      }
+
+      return {
+        status: cmp.status,
+        statusClass: cmp.statusClass,
+        reliability: "Nível 4 - Estatística Oficial Consolidada (IBGE / PNAD)",
+        base: "IBGE — PNAD Contínua (SIDRA Tabela 5436)",
+        paragraphs,
+        rawSummary: `Rendimento médio real mensal no Brasil (${periodo}): ${formatBRL(officialVal)} segundo o IBGE.`,
+        links: [
+          {
+            nome: "IBGE SIDRA — Tabela 5436 (Rendimento Médio Real)",
+            url: "https://sidra.ibge.gov.br/tabela/5436",
+            descricao: "Série oficial do rendimento habitual dos trabalhadores ocupados."
+          },
+          {
+            nome: "Endpoint JSON Oficial Consultável (API SIDRA)",
+            url: apiUrl,
+            descricao: "Dado bruto retornado diretamente pela API do IBGE."
+          }
+        ]
+      };
+    }
+
+    async function verifyIBGEAnalfabetismo(claimed) {
+      const apiUrl = "https://apisidra.ibge.gov.br/values/t/7113/n1/all/v/10267/c2/6794/c58/95253/p/last%203";
+      const res = await fetchOfficialJson(apiUrl);
+      const rows = Array.isArray(res.data) ? res.data.slice(1).filter(r => r && r.V && r.V !== "..." && r.V !== "-") : [];
+      const row = rows.length ? rows[rows.length - 1] : null;
+      if (!row) throw new Error("Sem dado consolidado de analfabetismo no IBGE.");
+
+      const officialVal = parseBrazilianNumber(row.V);
+      const ano = row.D5N || "último ano consolidado";
+      const cmp = classifyNumericComparison(claimed.value, officialVal);
+
+      const paragraphs = [
+        {
+          title: "1. Dado Primário Oficial:",
+          body: `A PNAD Contínua Educação (IBGE / SIDRA Tabela 7113) aponta taxa de analfabetismo de ${formatNumberBR(officialVal, 1)}% (pessoas de 15 anos ou mais) em ${ano}.`
+        }
+      ];
+
+      if (claimed.value !== null) {
+        paragraphs.push({
+          title: "2. Confronto com a Afirmação:",
+          body: `O percentual citado (${formatNumberBR(claimed.value, 2)}%) apresenta desvio relativo de ${formatNumberBR(cmp.diffPct, 2)}% em relação ao indicador oficial (${formatNumberBR(officialVal, 1)}%).`
+        });
+      } else {
+        paragraphs.push({
+          title: "2. Confronto com a Afirmação:",
+          body: "Nenhum percentual foi especificado na frase; exibe-se a última taxa oficial consolidada pelo IBGE."
+        });
+      }
+
+      return {
+        status: cmp.status,
+        statusClass: cmp.statusClass,
+        reliability: "Nível 4 - Pesquisa Oficial de Educação (IBGE)",
+        base: "IBGE — PNAD Contínua Educação (SIDRA Tabela 7113)",
+        paragraphs,
+        rawSummary: `Taxa de analfabetismo oficial (15+ anos, ${ano}): ${formatNumberBR(officialVal, 1)}% segundo o IBGE.`,
+        links: [
+          {
+            nome: "IBGE SIDRA — Tabela 7113 (Taxa de Analfabetismo)",
+            url: "https://sidra.ibge.gov.br/tabela/7113",
+            descricao: "Consulta oficial da taxa de analfabetismo por Brasil, UFs e faixas etárias."
+          },
+          {
+            nome: "Endpoint JSON Oficial Consultável (API SIDRA)",
+            url: apiUrl,
+            descricao: "Dado bruto retornado diretamente pelo servidor do IBGE."
+          }
+        ]
+      };
+    }
+
+    async function verifySenadoFederal(text) {
+      const apiUrl = "https://legis.senado.leg.br/dadosabertos/senador/lista/atual.json";
+      const res = await fetchOfficialJson(apiUrl);
+      const lista = res.data?.ListaParlamentarEmExercicio?.Parlamentares?.Parlamentar || [];
+      const normText = normalizeText(text);
+
+      const encontrados = lista.filter(p => {
+        const nomeParl = normalizeText(p?.IdentificacaoParlamentar?.NomeParlamentar || "");
+        const nomeComp = normalizeText(p?.IdentificacaoParlamentar?.NomeCompletoParlamentar || "");
+        return (nomeParl.length >= 4 && normText.includes(nomeParl)) ||
+               (nomeComp.length >= 6 && normText.includes(nomeComp));
+      });
+
+      if (encontrados.length > 0) {
+        const s = encontrados[0].IdentificacaoParlamentar;
+        const partido = s.SiglaPartidoParlamentar || "S/P";
+        const uf = s.UfParlamentar || "BR";
+        const ufNoTexto = detectUF(text);
+        const partidoRegex = new RegExp(`\\b${partido.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "i");
+        const mencionouOutroEstado = ufNoTexto && ufNoTexto.sigla !== uf;
+
+        const status = mencionouOutroEstado ? "Falso" : "Verdade";
+        const statusClass = mencionouOutroEstado ? "bg-red-600" : "bg-emerald-600";
+
+        return {
+          status,
+          statusClass,
+          reliability: "Nível 5 - Cadastro Oficial do Congresso Nacional",
+          base: "Senado Federal — Dados Abertos (Parlamentares em Exercício)",
+          paragraphs: [
+            {
+              title: "1. Dado Primário Oficial:",
+              body: `Registro localizado no cadastro em exercício do Senado Federal: ${s.NomeParlamentar} (${s.NomeCompletoParlamentar}), filiação ${partido}/${uf}.`
+            },
+            {
+              title: "2. Confronto com a Afirmação:",
+              body: mencionouOutroEstado
+                ? `Há divergência de unidade federativa: a afirmação citou ${ufNoTexto.nome} (${ufNoTexto.sigla}), mas o mandato oficial registrado no Senado pertence a ${uf}.`
+                : `O parlamentar consta oficialmente em exercício no Senado Federal (${partido}/${uf})${partidoRegex.test(text) ? ", com partido coincidente" : ""}.`
+            }
+          ],
+          rawSummary: `Senado Federal confirma ${s.NomeParlamentar} (${partido}/${uf}) em exercício.`,
+          links: [
+            {
+              nome: `Página Oficial no Senado — ${s.NomeParlamentar}`,
+              url: s.UrlPaginaParlamentar || "https://www25.senado.leg.br/web/senadores/em-exercicio",
+              descricao: "Perfil oficial com votações, matérias e exercício parlamentar."
+            },
+            {
+              nome: "API Dados Abertos do Senado Federal (JSON ao vivo)",
+              url: apiUrl,
+              descricao: "Lista oficial de parlamentares em exercício."
+            }
+          ]
+        };
+      }
+
+      return {
+        status: "Não Verificável por Fonte Oficial",
+        statusClass: "bg-slate-600",
+        reliability: "Nível 3 - Consulta Realizada sem Correspondência Nominal",
+        base: "Senado Federal — Dados Abertos",
+        paragraphs: [
+          {
+            title: "1. Consulta Realizada:",
+            body: `A lista oficial de ${lista.length} senadores em exercício foi consultada ao vivo, mas nenhum nome parlamentar exato citado na frase correspondeu a um senador atualmente em exercício.`
+          },
+          {
+            title: "2. Ressalva Metodológica:",
+            body: "Se a frase trata de ex-senador, projeto específico ou votação nominal, confira diretamente o portal legislativo oficial abaixo."
+          }
+        ],
+        rawSummary: `Nenhum senador em exercício correspondente foi localizado no cadastro atual do Senado (${lista.length} registros consultados).`,
+        links: [
+          {
+            nome: "Senado Federal — Senadores em Exercício",
+            url: "https://www25.senado.leg.br/web/senadores/em-exercicio",
+            descricao: "Consulta oficial aos parlamentares em exercício."
+          }
+        ]
+      };
+    }
+
+    async function verifyQueridoDiario(text) {
+      // Seleciona palavras-chave significativas para a busca nas gazetas oficiais
+      const stopwords = new Set([
+        "que", "para", "com", "uma", "dos", "das", "pelo", "pela", "sobre", "como",
+        "mais", "foi", "sao", "tem", "disse", "afirmou", "candidato", "entrevista",
+        "governo", "brasil", "todos", "todas", "entre", "esta", "este", "esse"
+      ]);
+      const words = normalizeText(text)
+        .replace(/[^a-z0-9\s]/g, " ")
+        .split(/\s+/)
+        .filter(w => w.length >= 4 && !stopwords.has(w))
+        .slice(0, 6);
+      const query = words.join(" ") || text.trim().slice(0, 60);
+      const apiUrl = `https://queridodiario.ok.org.br/api/gazettes?querystring=${encodeURIComponent(query)}&size=3`;
+
+      const res = await fetchOfficialJson(apiUrl, 10000);
+      const total = Number(res.data?.total_gazettes || 0);
+      const gazettes = Array.isArray(res.data?.gazettes) ? res.data.gazettes : [];
+
+      if (total > 0 && gazettes.length > 0) {
+        const links = gazettes.map(g => ({
+          nome: `Diário Oficial — ${g.territory_name || "Município"}/${g.state_code || ""} (${g.date || "N/D"})`,
+          url: g.url || "https://queridodiario.ok.org.br/",
+          descricao: Array.isArray(g.excerpts) && g.excerpts[0]
+            ? g.excerpts[0].replace(/\s+/g, " ").slice(0, 180) + "..."
+            : `Edição ${g.edition || "oficial"} localizada no Querido Diário.`
+        }));
+        links.push({
+          nome: "Portal Nacional de Contratações Públicas (PNCP)",
+          url: "https://pncp.gov.br/app/editais",
+          descricao: "Consulta unificada de licitações e contratos pela Lei nº 14.133/2021."
+        });
+
+        return {
+          status: "Não Verificável por Fonte Oficial",
+          statusClass: "bg-slate-600",
+          reliability: "Nível 3 - Indícios em Diários Oficiais (Conferir Íntegra)",
+          base: "Diários Oficiais Municipais via Querido Diário (OKBR)",
+          paragraphs: [
+            {
+              title: "1. Registro Localizado em Gazetas Oficiais:",
+              body: `A consulta ao vivo na API do Querido Diário para "${query}" localizou ${formatIntBR(total)} edição(ões) contendo os termos pesquisados.`
+            },
+            {
+              title: "2. Rigor Editorial (FENAJ):",
+              body: "A presença de palavras-chave em diários oficiais não autoriza declarar automaticamente 'Verdade' sem leitura da íntegra do ato administrativo. Abra os links diretos das gazetas abaixo para conferir data, autoridade e teor completo."
+            }
+          ],
+          rawSummary: `Localizadas ${formatIntBR(total)} edições no Querido Diário para "${query}". Requer leitura da íntegra nos links oficiais para validação definitiva do ato.`,
+          links
+        };
+      }
+
+      return {
+        status: "Não Verificável por Fonte Oficial",
+        statusClass: "bg-slate-600",
+        reliability: "Nível 2 - Sem Ocorrência Indexada (Cobertura Parcial)",
+        base: "Querido Diário (OKBR) / Imprensa Oficial",
+        paragraphs: [
+          {
+            title: "1. Resultado da Consulta:",
+            body: `Nenhuma edição municipal indexada no Querido Diário correspondeu aos termos "${query}".`
+          },
+          {
+            title: "2. Ressalva de Cobertura:",
+            body: "Nem todos os 5.570 municípios brasileiros estão digitalizados no Querido Diário e atos federais constam no Diário Oficial da União (DOU). Por rigor ético, não se classifica como 'Falso' apenas por ausência de indexação."
+          }
+        ],
+        rawSummary: `Nenhuma edição indexada no Querido Diário para "${query}". Recomenda-se consulta direta no DOU e PNCP.`,
+        links: [
+          {
+            nome: "Plataforma Querido Diário (Open Knowledge Brasil)",
+            url: "https://queridodiario.ok.org.br/",
+            descricao: "Busca aberta em diários oficiais municipais."
+          },
+          {
+            nome: "Imprensa Nacional — Diário Oficial da União (DOU)",
+            url: "https://www.in.gov.br/leiturajornal",
+            descricao: "Consulta direta de decretos, nomeações e exonerações federais."
+          },
+          {
+            nome: "Portal Nacional de Contratações Públicas (PNCP)",
+            url: "https://pncp.gov.br/app/editais",
+            descricao: "Base unificada de licitações e contratos públicos."
+          }
+        ]
+      };
+    }
+
+    // =========================================================================
+    // 5. MOTOR PRINCIPAL DE CHECK (CONSULTA DIRETA EM TEMPO REAL)
+    // =========================================================================
+    function clearResults() {
+      if (isRecording && recognition) {
+        recognition.stop();
+      }
+      stopRecording();
+      finalTranscriptBuffer = "";
+      document.getElementById("claimInput").value = "";
+      document.getElementById("audioFileInput").value = "";
+      document.getElementById("resultCard").classList.add("hidden");
+      document.getElementById("loadingBox").classList.add("hidden");
+      document.getElementById("btnCheck").disabled = false;
+      currentCheckData = null;
+      lastInputMode = "Texto";
+      document.getElementById("claimInput").focus();
+    }
+
+    async function processCheck() {
+      if (isRecording && recognition) {
+        recognition.stop();
+        stopRecording();
+      }
+
+      const text = document.getElementById("claimInput").value.trim();
+      if (!text) {
+        alert("Por favor, grave ou digite uma declaração ou trecho de entrevista para ser verificado.");
+        return;
+      }
+
+      const btn = document.getElementById("btnCheck");
+      const loading = document.getElementById("loadingBox");
+      const resultCard = document.getElementById("resultCard");
+
+      btn.disabled = true;
+      resultCard.classList.add("hidden");
+      loading.classList.remove("hidden");
+
+      const startTime = performance.now();
+      const norm = normalizeText(text);
+      const claimed = extractNumericClaim(text);
+      const ufInfo = detectUF(text);
+
+      let audit = null;
+
+      try {
+        // 1. Taxa Selic / Juros básicos (BCB SGS 432)
+        if (/\b(selic|taxa basica de juros|juros basicos)\b/.test(norm)) {
+          audit = await verifyBCBSGS({
+            serieId: 432,
+            label: "Taxa Selic Meta",
+            unit: "% a.a.",
+            decimals: 2,
+            claimed,
+            text
+          });
+        }
+        // 2. Inflação / IPCA (IBGE SIDRA 1737 com fallback BCB 13522)
+        else if (/\b(ipca|inflacao)\b/.test(norm)) {
+          try {
+            audit = await verifyIBGEIpca(claimed);
+          } catch (_) {
+            audit = await verifyBCBSGS({
+              serieId: 13522,
+              label: "IPCA acumulado em 12 meses",
+              unit: "%",
+              decimals: 2,
+              claimed,
+              text
+            });
+          }
+        }
+        // 3. Desemprego / Desocupação / PNAD (IBGE SIDRA 4099 — Brasil ou UF)
+        else if (/\b(desemprego|desocupacao|pnad)\b/.test(norm)) {
+          audit = await verifyIBGEDesemprego(claimed, ufInfo);
+        }
+        // 4. Salário Mínimo (BCB SGS 1619)
+        else if (/\bsalario minimo\b/.test(norm)) {
+          audit = await verifyBCBSGS({
+            serieId: 1619,
+            label: "Salário Mínimo Vigente",
+            unit: "R$",
+            decimals: 2,
+            claimed,
+            text
+          });
+        }
+        // 5. Rendimento Médio do Trabalhador (IBGE SIDRA 5436)
+        else if (/\b(rendimento medio|renda media|salario medio)\b/.test(norm)) {
+          audit = await verifyIBGERendimento(claimed);
+        }
+        // 6. Dólar / Câmbio (BCB SGS 1)
+        else if (/\b(dolar|cambio)\b/.test(norm)) {
+          audit = await verifyBCBSGS({
+            serieId: 1,
+            label: "Dólar Comercial (Venda)",
+            unit: "R$",
+            decimals: 2,
+            claimed,
+            text
+          });
+        }
+        // 7. Dívida Pública / Dívida Líquida (% do PIB) (BCB SGS 4505)
+        else if (/\b(divida liquida|divida publica)\b/.test(norm)) {
+          audit = await verifyBCBSGS({
+            serieId: 4505,
+            label: "Dívida Líquida do Setor Público (% do PIB)",
+            unit: "% do PIB",
+            decimals: 2,
+            claimed,
+            text
+          });
+        }
+        // 8. PIB (em R$ trilhões/bilhões via BCB 4382 ou variação % via IBGE 5932)
+        else if (/\bpib\b/.test(norm)) {
+          if (claimed.unit === "scaled" || claimed.unit === "brl" || /\b(trilh|bilh|reais)\b/.test(norm)) {
+            audit = await verifyBCBSGS({
+              serieId: 4382,
+              label: "PIB Acumulado em 12 meses (valores correntes)",
+              unit: "R$",
+              decimals: 2,
+              claimed,
+              text,
+              scaleFactor: 1e6 // BCB série 4382 vem em R$ milhões
+            });
+          } else {
+            audit = await verifyIBGEPibVariacao(claimed);
+          }
+        }
+        // 9. População / Censo Demográfico (IBGE SIDRA 4714 — Brasil ou UF)
+        else if (/\b(populacao|habitantes|censo demografico)\b/.test(norm)) {
+          audit = await verifyIBGEPopulacao(claimed, ufInfo);
+        }
+        // 10. Analfabetismo (IBGE SIDRA 7113)
+        else if (/\banalfabetism/.test(norm)) {
+          audit = await verifyIBGEAnalfabetismo(claimed);
+        }
+        // 11. Senadores / Senado Federal
+        else if (/\bsenador/.test(norm)) {
+          audit = await verifySenadoFederal(text);
+        }
+        // 12. Atos Normativos / Decretos / Licitações / Diários Oficiais (Querido Diário)
+        else if (/\b(decreto|exoner|nomeou|licitacao|diario oficial|portaria|prefeito|prefeitura)\b/.test(norm)) {
+          audit = await verifyQueridoDiario(text);
+        }
+        // 13. Orçamento / Despesas / Saúde / Educação (Transparência sem dados fictícios)
+        else if (/\b(orcamento|empenh|liquidad|siafi|transparencia|gastou|pagou|repass|investiu|medicamento|sus|creche|matricula|censo escolar|inep|ideb)\b/.test(norm)) {
+          const encodedTerm = encodeURIComponent(text.substring(0, 60));
+          const isEdu = /\b(matricula|censo escolar|inep|ideb|escola|creche|ensino|docente|professor)\b/.test(norm);
+          audit = {
+            status: "Não Verificável por Fonte Oficial",
+            statusClass: "bg-slate-600",
+            reliability: "Nível 1 - Consulta Automática Indisponível sem Credencial/Microdado",
+            base: isEdu
+              ? "Microdados do Censo Escolar (INEP/MEC)"
+              : "Portal da Transparência / SIAFI (Controladoria-Geral da União)",
+            paragraphs: [
+              {
+                title: "1. Limitação Técnica de Acesso Direto no Navegador:",
+                body: isEdu
+                  ? "Os microdados completos do Censo Escolar (INEP) são distribuídos em pacotes compactados (.zip) de vários gigabytes, não possuindo endpoint REST público direto por filtro de frase no navegador."
+                  : "A API de Dados Abertos do Portal da Transparência (CGU/SIAFI) exige autenticação individual ('chave-api-dados') e identificação exata da ação orçamentária ou unidade gestora."
+              },
+              {
+                title: "2. Rigor Jornalístico (FENAJ & LAI):",
+                body: "Este verificador não fabrica cifras nem utiliza valores pré-gravados. Sem o registro primário exato retornado em tempo real pelo órgão expedidor, a afirmação é classificada como 'Não Verificável por Fonte Oficial'. Utilize os links diretos abaixo para auditar Dotação, Empenhado, Liquidado e Pago ou os microdados oficiais na fonte."
+              }
+            ],
+            rawSummary: "Não foi possível obter automaticamente a rubrica exata em tempo real (requer consulta direta no Portal da Transparência/SIAFI ou microdados do INEP). Nenhum número foi estimado.",
+            links: isEdu
+              ? [
+                  {
+                    nome: "Portal de Dados Abertos do INEP (Censo Escolar)",
+                    url: "https://www.gov.br/inep/pt-br/acesso-a-informacao/dados-abertos/microdados/censo-escolar",
+                    descricao: "Download oficial dos microdados censitários de matrículas, docentes e escolas."
+                  },
+                  {
+                    nome: "SIOPE — Orçamento Público em Educação (FNDE)",
+                    url: "https://www.fnde.gov.br/index.php/financiamento/siope",
+                    descricao: "Demonstrativos oficiais de aplicação em educação por estados e municípios."
+                  }
+                ]
+              : [
+                  {
+                    nome: "Portal da Transparência do Governo Federal (CGU)",
+                    url: `https://portaldatransparencia.gov.br/busca?termo=${encodedTerm}`,
+                    descricao: "Consulte Dotação, Empenhado, Liquidado e Pago diretamente na CGU."
+                  },
+                  {
+                    nome: "SIOPS — Orçamento Público em Saúde (DATASUS)",
+                    url: "https://datasus.saude.gov.br/",
+                    descricao: "Sistema oficial de demonstrativos e gastos públicos em saúde."
+                  },
+                  {
+                    nome: "Portal Nacional de Contratações Públicas (PNCP)",
+                    url: "https://pncp.gov.br/app/editais",
+                    descricao: "Contratos e licitações públicas em todas as esferas federativas."
+                  }
+                ]
+          };
+        }
+        // 14. Sem lastro estatal
+        else {
+          audit = {
+            status: "Não Verificável por Fonte Oficial",
+            statusClass: "bg-slate-600",
+            reliability: "Nível 1 - Inexistência de Lastro Estatal",
+            base: "Sistemas Integrados de Transparência Governamental",
+            paragraphs: [
+              {
+                title: "1. Ausência de Registro Oficial:",
+                body: "O objeto da afirmação não corresponde a indicador estatístico, cadastro parlamentar ou publicação oficial disponível nos portais públicos abertos consultados."
+              },
+              {
+                title: "2. Código de Ética dos Jornalistas:",
+                body: "O rigor deontológico (FENAJ) e a Lei de Acesso à Informação (LAI) vedam o uso de matérias opinativas, blogs ou rumores de redes sociais como prova. Sem registro estatal primário, a afirmação é classificada como 'Não Verificável por Fonte Oficial'."
+              }
+            ],
+            rawSummary: "Não existem registros em bases públicas oficiais abertas correspondentes à afirmação. Veda-se o uso de rumores ou matérias opinativas.",
+            links: [
+              {
+                nome: "Portal da Transparência do Governo Federal",
+                url: "https://portaldatransparencia.gov.br/",
+                descricao: "Pesquise favorecidos, servidores, contratos e despesas da União."
+              },
+              {
+                nome: "Imprensa Nacional — Diário Oficial da União (DOU)",
+                url: "https://www.in.gov.br/leiturajornal",
+                descricao: "Consulta direta aos atos normativos do Governo Federal."
+              },
+              {
+                nome: "IBGE — Sistema SIDRA (Dados Oficiais)",
+                url: "https://sidra.ibge.gov.br/",
+                descricao: "Tabelas oficiais de IPCA, PNAD Contínua, PIB e Censo Demográfico."
+              }
+            ]
+          };
+        }
+      } catch (err) {
+        audit = {
+          status: "Não Verificável por Fonte Oficial",
+          statusClass: "bg-slate-600",
+          reliability: "Nível 1 - Instabilidade na Base Oficial no Momento",
+          base: "Portais de Dados Abertos do Estado Brasileiro",
+          paragraphs: [
+            {
+              title: "1. Falha de Comunicação com a Fonte Pública:",
+              body: `Não foi possível obter resposta ao vivo da API oficial neste momento (${err.message}).`
+            },
+            {
+              title: "2. Política de Zero Dados Inventados:",
+              body: "O verificador não armazena dados simulados nem substitui a fonte oficial por estimativas. Tente novamente em instantes ou confira diretamente nos portais oficiais abaixo."
+            }
+          ],
+          rawSummary: `Indisponibilidade temporária da API oficial (${err.message}). Nenhum dado foi estimado.`,
+          links: [
+            {
+              nome: "IBGE — Sistema SIDRA",
+              url: "https://sidra.ibge.gov.br/",
+              descricao: "Consulta direta às tabelas oficiais do IBGE."
+            },
+            {
+              nome: "Banco Central do Brasil — SGS",
+              url: "https://www3.bcb.gov.br/sgspub/",
+              descricao: "Consulta direta às séries temporais do Banco Central."
+            },
+            {
+              nome: "Querido Diário (OKBR)",
+              url: "https://queridodiario.ok.org.br/",
+              descricao: "Busca aberta nos diários oficiais municipais."
+            }
+          ]
+        };
+      }
+
+      // Renderização segura (createElement + textContent — sem innerHTML inseguro)
+      currentCheckData = {
+        afirmacao: text,
+        status: audit.status,
+        confiabilidade: audit.reliability,
+        base: audit.base,
+        resumo: audit.rawSummary,
+        linkPrincipal: (audit.links && audit.links[0] && audit.links[0].url) || "https://portaldatransparencia.gov.br/",
+        estagios: null,
+        origemEntrada: lastInputMode
+      };
+
+      document.getElementById("auditedText").textContent = `"${text}"`;
+      document.getElementById("inputTypeBadge").textContent = `Entrada: ${lastInputMode}`;
+
+      const badgeStatus = document.getElementById("badgeStatus");
+      badgeStatus.textContent = audit.status;
+      badgeStatus.className = `px-3.5 py-1 text-white font-extrabold rounded-md text-lg tracking-wide shadow-sm ${audit.statusClass}`;
+
+      document.getElementById("badgeReliability").textContent = audit.reliability;
+      document.getElementById("baseOrigin").textContent = audit.base;
+
+      // Grade contábil (oculta quando não há os 4 estágios reais retornados)
+      document.getElementById("gridAccounting").classList.add("hidden");
+
+      // Síntese técnica construída via DOM seguro
+      const techSummary = document.getElementById("techSummary");
+      techSummary.replaceChildren();
+      (audit.paragraphs || []).forEach(pInfo => {
+        const p = document.createElement("p");
+        const strong = document.createElement("strong");
+        strong.textContent = pInfo.title + " ";
+        p.appendChild(strong);
+        p.appendChild(document.createTextNode(pInfo.body));
+        techSummary.appendChild(p);
+      });
+
+      // Links de transparência construídos via DOM seguro + validação de protocolo
+      const container = document.getElementById("sourceLinksContainer");
+      container.replaceChildren();
+      (audit.links || []).forEach(link => {
+        const validUrl = safeHttpUrl(link.url);
+        if (!validUrl) return;
+
+        const item = document.createElement("div");
+        item.className = "p-3 bg-white border border-blue-100 rounded-md flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 shadow-sm hover:border-blue-300 transition";
+
+        const left = document.createElement("div");
+        const aTitle = document.createElement("a");
+        aTitle.href = validUrl;
+        aTitle.target = "_blank";
+        aTitle.rel = "noopener noreferrer";
+        aTitle.className = "text-xs font-bold text-blue-700 hover:text-blue-900 hover:underline flex items-center gap-1.5";
+        aTitle.textContent = link.nome + " ";
+        const extIcon = document.createElement("i");
+        extIcon.className = "fa-solid fa-arrow-up-right-from-square text-[10px]";
+        aTitle.appendChild(extIcon);
+
+        const descP = document.createElement("p");
+        descP.className = "text-[11px] text-slate-500 mt-0.5";
+        descP.textContent = link.descricao;
+
+        left.appendChild(aTitle);
+        left.appendChild(descP);
+
+        const aBtn = document.createElement("a");
+        aBtn.href = validUrl;
+        aBtn.target = "_blank";
+        aBtn.rel = "noopener noreferrer";
+        aBtn.className = "text-[11px] text-blue-700 bg-blue-50 hover:bg-blue-100 font-semibold px-2.5 py-1 rounded border border-blue-200 self-start sm:self-center transition whitespace-nowrap flex items-center gap-1";
+        aBtn.textContent = "Acessar Base ";
+        const chevIcon = document.createElement("i");
+        chevIcon.className = "fa-solid fa-chevron-right text-[9px]";
+        aBtn.appendChild(chevIcon);
+
+        item.appendChild(left);
+        item.appendChild(aBtn);
+        container.appendChild(item);
+      });
+
+      const duration = Math.max(1, Math.round(performance.now() - startTime));
+      document.getElementById("timeElapsed").textContent =
+        duration < 1000 ? `${duration} ms` : `${(duration / 1000).toFixed(2)} s`;
+
+      loading.classList.add("hidden");
+      resultCard.classList.remove("hidden");
+      btn.disabled = false;
+    }
+
+    // =========================================================================
+    // 6. EXPORTAÇÃO E COMPARTILHAMENTO
+    // =========================================================================
+    function buildFormattedText() {
+      if (!currentCheckData) return "";
+      const d = currentCheckData;
+      let msg = `AUDITORIA OFICIAL - checaDaBase\n`;
+      msg += `Dados de bases públicas\n\n`;
+      msg += `Trecho Auditado: "${d.afirmacao}"\n`;
+      msg += `Classificação Oficial: [ ${d.status.toUpperCase()} ]\n`;
+      msg += `Confiabilidade: ${d.confiabilidade}\n`;
+      msg += `Base Primária: ${d.base}\n`;
+      msg += `\nSíntese Técnica: ${d.resumo}\n\n`;
+      msg += `Audite na Fonte Oficial: ${d.linkPrincipal}\n`;
+      msg += `Conformidade: Lei nº 12.527/2011 (LAI) & Código FENAJ`;
+      return msg;
+    }
+
+    function showCopyFeedback() {
+      const fb = document.getElementById("copyFeedback");
+      fb.classList.remove("hidden");
+      setTimeout(() => fb.classList.add("hidden"), 2500);
+    }
+
+    function copyToClipboard() {
+      const text = buildFormattedText();
+      if (!text) return;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(showCopyFeedback).catch(() => fallbackCopy(text));
+      } else {
+        fallbackCopy(text);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      showCopyFeedback();
+    }
+
+    function shareWhatsApp() {
+      const text = buildFormattedText();
+      if (!text) return;
+      window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+    }
+
+    function shareTelegram() {
+      const text = buildFormattedText();
+      if (!text || !currentCheckData) return;
+      const url = `https://t.me/share/url?url=${encodeURIComponent(currentCheckData.linkPrincipal)}&text=${encodeURIComponent(text)}`;
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+
+    function shareSMS() {
+      const text = buildFormattedText();
+      if (!text) return;
+      window.location.href = `sms:?body=${encodeURIComponent(text)}`;
+    }
+
+    function shareEmail() {
+      if (!currentCheckData) return;
+      const subject = `[Auditoria Oficial] Entrevista Checada: ${currentCheckData.status.toUpperCase()}`;
+      const body = buildFormattedText();
+      window.location.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    }
+
+    function shareInstagram() {
+      copyToClipboard();
+      alert("Texto formatado da checagem copiado para a área de transferência! Cole na sua legenda, Story ou direct do Instagram.");
+    }
+
+    // Atalho Ctrl+Enter
+    document.getElementById("claimInput").addEventListener("keydown", function (e) {
+      if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        processCheck();
+      }
+    });
+  </script>
+</body>
+</html>
