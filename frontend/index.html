@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>verificaDaBase — Auditoria em Bases Públicas Oficiais</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="11" cy="11" r="7"></circle>
+            <path d="m20 20-3.5-3.5"></path>
+            <path d="M8 11h6M11 8v6"></path>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <h1>verificaDaBase</h1>
+            <span class="pill pill-primary">API Real • SQLite + DuckDB</span>
+          </div>
+          <p class="brand-subtitle">Auditoria factual exclusiva em bases públicas oficiais do Brasil (LAI &amp; FENAJ)</p>
+        </div>
+      </div>
+
+      <div id="healthStatus" class="health-badge" role="status" aria-live="polite">
+        <span class="status-dot"></span>
+        <span id="healthStatusText">Verificando backend...</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-layout">
+    <!-- Navegação por abas -->
+    <nav class="tabs" role="tablist" aria-label="Módulos de auditoria">
+      <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="panel-check" id="tab-check">
+        Auditoria de Declaração
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="panel-budget" id="tab-budget">
+        Calculadora Contábil (Lei 4.320/64)
+      </button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="panel-history" id="tab-history">
+        Histórico SQLite (<span id="historyCount">0</span>)
+      </button>
+    </nav>
+
+    <!-- Notificações não bloqueantes (substitui alert()) -->
+    <div id="toastRegion" class="toast-region" role="status" aria-live="polite"></div>
+
+    <!-- ABA 1: AUDITORIA REAL -->
+    <section id="panel-check" class="tab-panel active" role="tabpanel" aria-labelledby="tab-check">
+      <div class="card">
+        <form id="checkForm" novalidate>
+          <div class="form-header">
+            <label for="claimInput" class="field-label">Declaração ou trecho de entrevista para auditar</label>
+            <div id="micStatus" class="mic-status hidden" role="status" aria-live="polite">
+              <span class="pulse-dot"></span>
+              <span>Ouvindo microfone (pt-BR)...</span>
+            </div>
+          </div>
+
+          <textarea
+            id="claimInput"
+            name="claim"
+            rows="3"
+            maxlength="2000"
+            required
+            placeholder="Ex.: 'A taxa de desemprego no Brasil está em 5,2%' ou 'A taxa Selic hoje está em 15%'..."
+          ></textarea>
+
+          <div class="examples-row" aria-label="Exemplos rápidos de teste ao vivo">
+            <span class="examples-label">Testar ao vivo:</span>
+            <button type="button" class="chip-btn" data-example="A taxa Selic hoje está em 15% ao ano.">Selic (BCB)</button>
+            <button type="button" class="chip-btn" data-example="A taxa de desemprego no Brasil é de 5,2%.">Desemprego (IBGE)</button>
+            <button type="button" class="chip-btn" data-example="A inflação (IPCA) acumulada em 12 meses está em 5%.">IPCA 12m (BCB)</button>
+            <button type="button" class="chip-btn" data-example="O dólar comercial está em R$ 5,80.">Dólar (BCB)</button>
+            <button type="button" class="chip-btn" data-example="O candidato jantou secretamente com banqueiros ontem.">Sem lastro (LAI)</button>
+          </div>
+
+          <details class="advanced-filters">
+            <summary>Parâmetros opcionais (SIAFI / Censo Escolar DuckDB)</summary>
+            <div class="filters-grid">
+              <div class="field-group">
+                <label for="optSiafi">Código Órgão SIAFI (5 dígitos)</label>
+                <input id="optSiafi" type="text" inputmode="numeric" maxlength="5" placeholder="Ex.: 26000 (MEC)">
+              </div>
+              <div class="field-group">
+                <label for="optAno">Ano de Referência</label>
+                <input id="optAno" type="number" min="1990" max="2035" placeholder="Ex.: 2024">
+              </div>
+              <div class="field-group">
+                <label for="optUf">UF (Censo Escolar)</label>
+                <input id="optUf" type="text" maxlength="2" placeholder="Ex.: SP">
+              </div>
+            </div>
+          </details>
+
+          <div class="actions-bar">
+            <div class="left-actions">
+              <button type="button" id="btnVoice" class="btn btn-secondary">
+                <span id="micBtnText">Ouvir / Falar (Microfone)</span>
+              </button>
+              <label for="audioFileInput" id="btnUploadAudio" class="btn btn-secondary" title="Transcrever arquivo de áudio via Gemini Transcribe 1 ou Whisper API">
+                <span id="audioUploadText">Subir Áudio (API)</span>
+              </label>
+              <input type="file" id="audioFileInput" accept="audio/*,.mp3,.wav,.m4a,.ogg,.flac,.webm,.aac,.opus" class="hidden">
+              <button type="button" id="btnClear" class="btn btn-ghost">Limpar</button>
+            </div>
+            <button type="submit" id="btnCheck" class="btn btn-primary">
+              Checar Fontes Oficiais
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Loading -->
+      <div id="loadingBox" class="card loading-box hidden" role="status" aria-live="polite">
+        <div class="spinner" aria-hidden="true"></div>
+        <h3>Consultando bases públicas oficiais...</h3>
+        <p>Verificando cache SQLite, executando consulta oficial e calculando hash SHA-256 dos bytes brutos.</p>
+      </div>
+
+      <!-- Resultado Oficial -->
+      <article id="resultCard" class="card result-card hidden" aria-live="polite">
+        <div class="result-header">
+          <div>
+            <span class="meta-kicker">Classificação da Evidência</span>
+            <div class="verdict-row">
+              <span id="badgeStatus" class="verdict-badge">-</span>
+              <span id="badgeReliability" class="reliability-badge">-</span>
+            </div>
+          </div>
+          <div class="result-metrics">
+            <div>
+              <span class="meta-kicker">Origem</span>
+              <strong id="metaOrigin" class="mono-pill">-</strong>
+            </div>
+            <div>
+              <span class="meta-kicker">Latência</span>
+              <strong id="metaLatency" class="mono-pill">-</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="result-body">
+          <div class="quote-box">
+            <div class="quote-header">
+              <span class="meta-kicker">Declaração Auditada</span>
+              <span id="inputTypeBadge" class="mono-pill">Texto</span>
+            </div>
+            <p id="auditedText" class="quote-text"></p>
+          </div>
+
+          <div class="param-box">
+            <span class="meta-kicker">Parâmetro Oficial Localizado</span>
+            <p id="officialParam" class="param-value"></p>
+          </div>
+
+          <div id="gridAccounting" class="accounting-grid hidden">
+            <div class="acct-cell">
+              <span>Dotação Autorizada</span>
+              <strong id="valDotacao">-</strong>
+            </div>
+            <div class="acct-cell acct-amber">
+              <span>Empenhado (Reserva)</span>
+              <strong id="valEmpenhado">-</strong>
+            </div>
+            <div class="acct-cell">
+              <span>Liquidado (Atestado)</span>
+              <strong id="valLiquidado">-</strong>
+            </div>
+            <div class="acct-cell acct-green">
+              <span>Pago Efetivo (Real)</span>
+              <strong id="valPago">-</strong>
+            </div>
+          </div>
+
+          <section class="section-block">
+            <h4>Síntese Técnica e Confronto Oficial</h4>
+            <ul id="techSummaryList" class="summary-list"></ul>
+          </section>
+
+          <section class="section-block sources-box">
+            <div class="section-head-row">
+              <h4>Fontes Oficiais e Links para Auditoria Cidadã</h4>
+              <span class="pill pill-info">Lei nº 12.527/2011 (LAI)</span>
+            </div>
+            <div id="sourceLinksContainer" class="source-list"></div>
+          </section>
+
+          <details class="audit-trail-box">
+            <summary>Trilha Criptográfica de Auditoria (SHA-256 &amp; Payload Bruto Oficial)</summary>
+            <dl class="trail-grid">
+              <dt>Audit ID (SQLite)</dt><dd id="trailAuditId" class="mono">-</dd>
+              <dt>Endpoint Consultado</dt><dd id="trailEndpoint" class="mono">-</dd>
+              <dt>Timestamp UTC</dt><dd id="trailTimestamp" class="mono">-</dd>
+              <dt>HTTP Status</dt><dd id="trailHttpStatus" class="mono">-</dd>
+              <dt>SHA-256 (Bytes Brutos)</dt><dd id="trailSha256" class="mono">-</dd>
+              <dt>Órgão Emissor</dt><dd id="trailAgency">-</dd>
+            </dl>
+            <pre id="rawPayloadPre" class="raw-json">Nenhum payload bruto retornado.</pre>
+          </details>
+
+          <div class="export-bar">
+            <button type="button" id="btnCopy" class="btn btn-secondary">Copiar Checagem</button>
+            <button type="button" id="btnWhatsApp" class="btn btn-whatsapp">WhatsApp</button>
+            <button type="button" id="btnTelegram" class="btn btn-telegram">Telegram</button>
+            <button type="button" id="btnEmail" class="btn btn-secondary">E-mail</button>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- ABA 2: CALCULADORA CONTÁBIL LEI 4.320/64 -->
+    <section id="panel-budget" class="tab-panel" role="tabpanel" aria-labelledby="tab-budget">
+      <div class="card">
+        <h2>Auditoria Contábil — Estágios da Despesa Pública (Lei nº 4.320/1964)</h2>
+        <p class="muted-text">
+          Informe o valor alegado na declaração e os 4 estágios oficiais extraídos do SIAFI / Portal da Transparência / SICONFI.
+        </p>
+        <form id="budgetForm" class="budget-form">
+          <div class="filters-grid">
+            <div class="field-group">
+              <label for="bAlegado">Valor Alegado (R$)</label>
+              <input id="bAlegado" type="number" step="0.01" min="0" required placeholder="8000000000">
+            </div>
+            <div class="field-group">
+              <label for="bDotacao">Dotação Atualizada (R$)</label>
+              <input id="bDotacao" type="number" step="0.01" min="0" required placeholder="8200000000">
+            </div>
+            <div class="field-group">
+              <label for="bEmpenhado">Empenhado (R$)</label>
+              <input id="bEmpenhado" type="number" step="0.01" min="0" required placeholder="7950000000">
+            </div>
+            <div class="field-group">
+              <label for="bLiquidado">Liquidado (R$)</label>
+              <input id="bLiquidado" type="number" step="0.01" min="0" required placeholder="3100000000">
+            </div>
+            <div class="field-group">
+              <label for="bPago">Efetivamente Pago (R$)</label>
+              <input id="bPago" type="number" step="0.01" min="0" required placeholder="2850000000">
+            </div>
+          </div>
+          <div class="actions-bar">
+            <button type="button" id="btnBudgetSample" class="btn btn-ghost">Preencher exemplo SIAFI</button>
+            <button type="submit" class="btn btn-primary">Auditar Estágios Contábeis</button>
+          </div>
+        </form>
+
+        <div id="budgetResult" class="budget-result hidden">
+          <div class="verdict-row">
+            <span id="budgetBadge" class="verdict-badge">-</span>
+            <span id="budgetDiff" class="mono-pill">-</span>
+          </div>
+          <p id="budgetAnalysis" class="param-value"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 3: HISTÓRICO PERSISTENTE SQLITE -->
+    <section id="panel-history" class="tab-panel" role="tabpanel" aria-labelledby="tab-history">
+      <div class="card">
+        <div class="section-head-row">
+          <div>
+            <h2>Histórico Imutável de Auditorias (SQLite WAL)</h2>
+            <p class="muted-text">Clique em qualquer registro para reabrir a trilha completa com SHA-256 e payload oficial.</p>
+          </div>
+          <button type="button" id="btnRefreshHistory" class="btn btn-secondary">Atualizar</button>
+        </div>
+        <div id="historyList" class="history-list">
+          <p class="muted-text">Carregando histórico...</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span><strong>verificaDaBase</strong> • Backend FastAPI + SQLite WAL + DuckDB Parquet</span>
+      <span>Sem dados simulados • Conformidade LAI (Lei nº 12.527/2011) &amp; Código FENAJ</span>
+    </div>
+  </footer>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
