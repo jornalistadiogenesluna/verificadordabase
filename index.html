@@ -3,10 +3,47 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>checaDaBase - Dados de bases públicas</title>
+  <title>daBase. — checaDaBase | Jornalismo com dados públicos</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            dabase: {
+              deep: "#091526",
+              navy: "#0E223B",
+              raise: "#122744",
+              hover: "#173154",
+              sunk: "#07101E",
+              orange: "#EA5822",
+              orangeHover: "#D14714",
+              orangeLight: "#F47444",
+              main: "#F1F5F9",
+              soft: "#B7C4D6",
+              dim: "#8397B2",
+              mint: "#5EEAD4"
+            }
+          },
+          fontFamily: {
+            sans: ["Poppins", "Century Gothic", "system-ui", "sans-serif"],
+            mono: ["JetBrains Mono", "ui-monospace", "SFMono-Regular", "monospace"]
+          }
+        }
+      }
+    };
+  </script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <style>
+    :root {
+      color-scheme: dark;
+      accent-color: #EA5822;
+      scrollbar-color: #2E4D75 #091526;
+    }
     @keyframes spin-slow {
       0% { transform: rotate(0deg); }
       100% { transform: rotate(360deg); }
@@ -23,24 +60,16 @@
     }
   </style>
 </head>
-<body class="bg-slate-50 text-slate-800 font-sans min-h-screen flex flex-col justify-between antialiased">
+<body class="bg-dabase-deep text-dabase-main font-sans min-h-screen flex flex-col justify-between antialiased">
 
-  <!-- Topbar Institucional -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-sm">
-    <div class="max-w-4xl mx-auto px-4 py-3.5 flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <div class="bg-blue-700 text-white w-10 h-10 rounded-lg flex items-center justify-center shadow-sm">
-          <i class="fa-solid fa-magnifying-glass-chart text-lg"></i>
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-xl font-bold tracking-tight text-slate-900">checaDaBase</h1>
-            <span class="text-[11px] bg-blue-50 text-blue-700 font-bold px-2 py-0.5 rounded border border-blue-200 uppercase tracking-wider">
-              Áudio & Texto
-            </span>
-          </div>
-          <p class="text-xs text-slate-500">Dados de bases públicas</p>
-        </div>
+  <!-- Topbar Institucional daBase. -->
+  <header class="bg-dabase-navy border-b border-white/10 sticky top-0 z-50 shadow-sm">
+    <div class="max-w-4xl mx-auto px-4 py-3.5 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <img src="./assets/logo-dark-trimmed.png" alt="daBase. — jornalismo com dados públicos" class="h-10 sm:h-11 w-auto select-none">
+        <span class="text-[11px] bg-[#EA5822]/15 text-dabase-orangeLight font-bold px-2.5 py-0.5 rounded border border-[#EA5822]/40 uppercase tracking-wider whitespace-nowrap">
+          Áudio &amp; Texto
+        </span>
       </div>
     </div>
   </header>
@@ -49,12 +78,12 @@
   <main class="max-w-3xl mx-auto px-4 py-8 space-y-6 w-full flex-grow">
 
     <!-- Caixa de Entrada com Áudio, Upload e Texto -->
-    <div class="bg-white rounded-xl border border-slate-200 p-6 shadow-sm space-y-4">
+    <div class="bg-dabase-raise rounded-xl border border-white/10 p-6 shadow-sm space-y-4">
 
       <!-- Cabeçalho da Entrada com Status de Gravação -->
       <div class="flex items-center justify-end">
-        <div id="micStatus" class="hidden items-center gap-2 text-xs font-semibold px-3 py-1 rounded-full bg-red-100 text-red-700 border border-red-200">
-          <span class="w-2.5 h-2.5 rounded-full bg-red-600 animate-ping"></span>
+        <div id="micStatus" class="hidden items-center gap-2 text-xs font-semibold px-3 py-1 rounded-full bg-red-500/15 text-red-300 border border-red-400/40">
+          <span class="w-2.5 h-2.5 rounded-full bg-red-500 animate-ping"></span>
           <span id="micStatusText">Gravando e decodificando áudio...</span>
         </div>
       </div>
@@ -63,23 +92,23 @@
       <div class="relative">
         <textarea id="claimInput" rows="3"
           aria-label="Declaração ou trecho transcrito para verificação em bases públicas oficiais"
-          class="w-full p-4 pb-12 border border-slate-300 rounded-lg text-slate-800 text-base focus:ring-2 focus:ring-blue-600 focus:border-blue-600 outline-none transition placeholder-slate-400 resize-y"
+          class="w-full p-4 pb-14 bg-dabase-sunk border border-white/15 rounded-lg text-dabase-main text-base focus:ring-2 focus:ring-dabase-orange focus:border-dabase-orange outline-none transition placeholder-dabase-dim resize-y"
           placeholder="Cole a fala transcrita da entrevista ou clique no botão de microfone abaixo para falar/ouvir o áudio ao vivo..."></textarea>
 
         <!-- Botões de Áudio embutidos na caixa de texto -->
-        <div class="absolute bottom-2.5 right-2.5 flex items-center gap-1.5 bg-white/90 p-1 rounded-md border border-slate-200">
+        <div class="absolute bottom-2.5 right-2.5 flex items-center gap-1.5 bg-dabase-navy/95 p-1 rounded-md border border-white/15">
 
           <!-- Botão de Microfone (Live Speech-to-Text) -->
           <button id="btnVoice" type="button" onclick="toggleVoiceRecording()" title="Gravar fala da entrevista pelo microfone (Speech-to-Text)"
-            class="px-3 py-1.5 bg-slate-100 hover:bg-red-50 text-slate-700 hover:text-red-600 rounded text-xs font-semibold flex items-center gap-1.5 transition border border-slate-200">
-            <i id="micIcon" class="fa-solid fa-microphone text-blue-700"></i>
+            class="px-3 py-1.5 bg-dabase-hover hover:bg-[#EA5822]/20 text-dabase-main hover:text-dabase-orangeLight rounded text-xs font-semibold flex items-center gap-1.5 transition border border-white/10">
+            <i id="micIcon" class="fa-solid fa-microphone text-dabase-orangeLight"></i>
             <span id="micBtnText">Ouvir / Falar</span>
           </button>
 
           <!-- Botão de Upload de Arquivo de Áudio -->
           <label for="audioFileInput" title="Carregar arquivo de áudio de entrevista (.mp3, .wav, .m4a, .ogg)"
-            class="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-xs font-semibold flex items-center gap-1 cursor-pointer transition border border-slate-200">
-            <i class="fa-solid fa-file-audio text-slate-600"></i>
+            class="px-2.5 py-1.5 bg-dabase-hover hover:bg-white/15 text-dabase-soft hover:text-white rounded text-xs font-semibold flex items-center gap-1 cursor-pointer transition border border-white/10">
+            <i class="fa-solid fa-file-audio text-dabase-soft"></i>
             <span class="hidden sm:inline">Subir Áudio</span>
           </label>
           <input type="file" id="audioFileInput" accept="audio/*" class="hidden" onchange="handleAudioUpload(event)">
@@ -89,51 +118,51 @@
       <!-- Barra de Ações Inferior: Limpar e Verificar -->
       <div class="flex items-center justify-end gap-2 pt-1">
         <button id="btnClear" type="button" onclick="clearResults()"
-          class="px-4 py-3 bg-slate-100 hover:bg-slate-200 active:bg-slate-300 text-slate-700 font-semibold rounded-lg border border-slate-300 flex items-center justify-center gap-2 transition text-sm">
+          class="px-4 py-3 bg-dabase-hover hover:bg-white/15 active:bg-white/20 text-dabase-soft hover:text-white font-semibold rounded-lg border border-white/15 flex items-center justify-center gap-2 transition text-sm">
           <i class="fa-solid fa-eraser"></i> <span>Limpar</span>
         </button>
         <button id="btnCheck" type="button" onclick="processCheck()"
-          class="px-7 py-3 bg-blue-700 hover:bg-blue-800 active:bg-blue-900 text-white font-semibold rounded-lg shadow-sm flex items-center justify-center gap-2.5 transition text-base">
+          class="px-7 py-3 bg-dabase-orange hover:bg-dabase-orangeHover active:bg-[#B83C0F] text-white font-semibold rounded-lg shadow-sm flex items-center justify-center gap-2.5 transition text-base">
           <i class="fa-solid fa-check-double"></i> <span>Checar Fontes Oficiais</span>
         </button>
       </div>
     </div>
 
     <!-- Indicador de Carregamento (Loading) -->
-    <div id="loadingBox" class="hidden bg-white border border-blue-200 rounded-xl p-8 text-center space-y-3 shadow-sm">
-      <div class="inline-block text-blue-700 text-3xl spin-custom">
+    <div id="loadingBox" class="hidden bg-dabase-raise border border-[#EA5822]/40 rounded-xl p-8 text-center space-y-3 shadow-sm">
+      <div class="inline-block text-dabase-orange text-3xl spin-custom">
         <i class="fa-solid fa-circle-notch"></i>
       </div>
-      <h3 class="text-base font-semibold text-slate-800">Confrontando Entrevista com Registros Públicos...</h3>
-      <p class="text-xs text-slate-500 max-w-md mx-auto">
+      <h3 class="text-base font-semibold text-dabase-main">Confrontando Entrevista com Registros Públicos...</h3>
+      <p class="text-xs text-dabase-soft max-w-md mx-auto">
         Acessando bases oficiais federais, estaduais e municipais em conformidade com o Código de Ética FENAJ e a Lei de Acesso à Informação.
       </p>
     </div>
 
     <!-- Card de Veredito Oficial -->
-    <div id="resultCard" class="hidden bg-white rounded-xl border border-slate-200 shadow-md overflow-hidden transition-all duration-300">
+    <div id="resultCard" class="hidden bg-dabase-raise rounded-xl border border-white/15 shadow-lg overflow-hidden transition-all duration-300">
 
       <!-- Cabeçalho do Veredito com Ações Rápidas -->
-      <div id="resultHeader" class="px-6 py-4 flex flex-wrap items-center justify-between gap-3 border-b bg-slate-50">
+      <div id="resultHeader" class="px-6 py-4 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-dabase-navy">
         <div>
-          <span class="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">Classificação da Evidência</span>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-dabase-dim block">Classificação da Evidência</span>
           <div class="flex items-center gap-2.5 mt-1 flex-wrap">
             <span id="badgeStatus" class="px-3.5 py-1 text-white font-extrabold rounded-md text-lg tracking-wide shadow-sm">
               <!-- STATUS -->
             </span>
-            <span id="badgeReliability" class="text-xs bg-white font-bold px-2.5 py-1 rounded border border-slate-300 text-slate-700">
+            <span id="badgeReliability" class="text-xs bg-dabase-deep font-semibold px-2.5 py-1 rounded border border-white/15 text-dabase-soft">
               <!-- Confiabilidade -->
             </span>
           </div>
         </div>
         <div class="flex items-center gap-2">
           <div class="text-right mr-1">
-            <span class="text-[11px] text-slate-400 block">Tempo de Auditoria</span>
-            <span id="timeElapsed" class="text-xs font-mono font-bold text-slate-700 bg-white px-2 py-0.5 rounded border border-slate-200">
+            <span class="text-[11px] text-dabase-dim block">Tempo de Auditoria</span>
+            <span id="timeElapsed" class="text-xs font-mono font-bold text-dabase-mint bg-dabase-deep px-2 py-0.5 rounded border border-white/15">
               <!-- ms -->
             </span>
           </div>
-          <button type="button" onclick="clearResults()" title="Limpar Resultado" class="p-2 text-slate-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition border border-transparent hover:border-red-200">
+          <button type="button" onclick="clearResults()" title="Limpar Resultado" class="p-2 text-dabase-dim hover:text-red-400 hover:bg-red-500/10 rounded-lg transition border border-transparent hover:border-red-400/30">
             <i class="fa-solid fa-trash-can text-sm"></i>
           </button>
         </div>
@@ -143,81 +172,81 @@
       <div class="p-6 space-y-5">
 
         <!-- Trecho da Entrevista Auditado -->
-        <div class="bg-slate-50 p-4 rounded-lg border border-slate-200">
-          <div class="flex items-center justify-between">
-            <h4 class="text-[11px] font-bold uppercase text-slate-400 tracking-wider">Trecho Auditado da Entrevista</h4>
-            <span id="inputTypeBadge" class="text-[10px] bg-slate-200 text-slate-700 px-2 py-0.5 rounded font-mono">Entrada: Texto</span>
+        <div class="bg-dabase-sunk p-4 rounded-lg border border-white/10">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="text-[11px] font-bold uppercase text-dabase-dim tracking-wider">Trecho Auditado da Entrevista</h4>
+            <span id="inputTypeBadge" class="text-[10px] bg-dabase-hover text-dabase-soft px-2 py-0.5 rounded font-mono border border-white/10">Entrada: Texto</span>
           </div>
-          <p id="auditedText" class="text-slate-800 italic mt-1 text-sm sm:text-base font-medium"></p>
+          <p id="auditedText" class="text-dabase-main italic mt-1.5 text-sm sm:text-base font-medium"></p>
         </div>
 
         <!-- Grade Contábil (Exibida dinamicamente apenas quando há valores oficiais de execução) -->
         <div id="gridAccounting" class="hidden grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-          <div class="bg-slate-50 border border-slate-200 p-2.5 rounded-lg">
-            <span class="text-[10px] uppercase font-bold text-slate-500 block">Dotação Autorizada</span>
-            <span id="valDotacao" class="text-xs sm:text-sm font-semibold text-slate-700">-</span>
+          <div class="bg-dabase-navy border border-white/10 p-2.5 rounded-lg">
+            <span class="text-[10px] uppercase font-bold text-dabase-dim block">Dotação Autorizada</span>
+            <span id="valDotacao" class="text-xs sm:text-sm font-semibold text-dabase-main">-</span>
           </div>
-          <div class="bg-amber-50 border border-amber-200 p-2.5 rounded-lg">
-            <span class="text-[10px] uppercase font-bold text-amber-700 block">Empenhado (Reserva)</span>
-            <span id="valEmpenhado" class="text-xs sm:text-sm font-bold text-amber-800">-</span>
+          <div class="bg-[#EA5822]/15 border border-[#EA5822]/40 p-2.5 rounded-lg">
+            <span class="text-[10px] uppercase font-bold text-dabase-orangeLight block">Empenhado (Reserva)</span>
+            <span id="valEmpenhado" class="text-xs sm:text-sm font-bold text-white">-</span>
           </div>
-          <div class="bg-slate-50 border border-slate-200 p-2.5 rounded-lg">
-            <span class="text-[10px] uppercase font-bold text-slate-500 block">Liquidado (Atestado)</span>
-            <span id="valLiquidado" class="text-xs sm:text-sm font-semibold text-slate-700">-</span>
+          <div class="bg-dabase-navy border border-white/10 p-2.5 rounded-lg">
+            <span class="text-[10px] uppercase font-bold text-dabase-dim block">Liquidado (Atestado)</span>
+            <span id="valLiquidado" class="text-xs sm:text-sm font-semibold text-dabase-main">-</span>
           </div>
-          <div class="bg-emerald-50 border border-emerald-200 p-2.5 rounded-lg">
-            <span class="text-[10px] uppercase font-bold text-emerald-700 block">Pago Efetivo (Real)</span>
-            <span id="valPago" class="text-xs sm:text-sm font-bold text-emerald-800">-</span>
+          <div class="bg-emerald-500/15 border border-emerald-400/40 p-2.5 rounded-lg">
+            <span class="text-[10px] uppercase font-bold text-emerald-300 block">Pago Efetivo (Real)</span>
+            <span id="valPago" class="text-xs sm:text-sm font-bold text-white">-</span>
           </div>
         </div>
 
         <!-- Síntese Técnica FENAJ -->
         <div class="space-y-1.5">
-          <h4 class="text-xs font-bold uppercase text-slate-600 tracking-wider flex items-center gap-1.5">
-            <i class="fa-solid fa-file-contract text-blue-700"></i> Síntese Técnica e Confronto Oficial:
+          <h4 class="text-xs font-bold uppercase text-dabase-soft tracking-wider flex items-center gap-1.5">
+            <i class="fa-solid fa-file-contract text-dabase-orangeLight"></i> Síntese Técnica e Confronto Oficial:
           </h4>
-          <div id="techSummary" class="text-sm text-slate-700 leading-relaxed bg-white border border-slate-200 p-4 rounded-lg space-y-2"></div>
+          <div id="techSummary" class="text-sm text-dabase-soft leading-relaxed bg-dabase-navy border border-white/10 p-4 rounded-lg space-y-2"></div>
         </div>
 
         <!-- SEÇÃO DE TRANSPARÊNCIA: LINKS DIRETOS PARA AUDITORIA CIDADÃ -->
-        <div class="bg-blue-50/70 border border-blue-200 rounded-lg p-4 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <h4 class="text-xs font-bold uppercase text-blue-900 tracking-wider flex items-center gap-1.5">
-              <i class="fa-solid fa-arrow-up-right-from-square text-blue-700"></i> Fontes Oficiais e Links para Auditoria Cidadã:
+        <div class="bg-dabase-navy border border-[#5EEAD4]/25 rounded-lg p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="text-xs font-bold uppercase text-dabase-mint tracking-wider flex items-center gap-1.5">
+              <i class="fa-solid fa-arrow-up-right-from-square text-dabase-mint"></i> Fontes Oficiais e Links para Auditoria Cidadã:
             </h4>
-            <span class="text-[10px] bg-blue-100 text-blue-800 px-2 py-0.5 rounded font-semibold">100% Auditável</span>
+            <span class="text-[10px] bg-[#5EEAD4]/15 text-dabase-mint px-2 py-0.5 rounded font-semibold border border-[#5EEAD4]/30 whitespace-nowrap">100% Auditável</span>
           </div>
-          <p class="text-xs text-blue-800 leading-relaxed">
+          <p class="text-xs text-dabase-soft leading-relaxed">
             Em conformidade com a Lei de Acesso à Informação (Lei nº 12.527/2011), confira os dados diretamente na fonte pública expedidora:
           </p>
           <div id="sourceLinksContainer" class="space-y-1.5 pt-1"></div>
         </div>
 
         <!-- SEÇÃO DE EXPORTAÇÃO E COMPARTILHAMENTO -->
-        <div class="bg-slate-50 border border-slate-200 rounded-lg p-4 space-y-3">
+        <div class="bg-dabase-navy border border-white/10 rounded-lg p-4 space-y-3">
           <div class="flex items-center justify-between">
-            <h4 class="text-xs font-bold uppercase text-slate-700 tracking-wider flex items-center gap-1.5">
-              <i class="fa-solid fa-share-nodes text-blue-700"></i> Exportar e Compartilhar Checagem:
+            <h4 class="text-xs font-bold uppercase text-dabase-soft tracking-wider flex items-center gap-1.5">
+              <i class="fa-solid fa-share-nodes text-dabase-orangeLight"></i> Exportar e Compartilhar Checagem:
             </h4>
-            <span id="copyFeedback" class="hidden text-xs text-emerald-700 font-bold bg-emerald-100 px-2 py-0.5 rounded animate-pulse">
+            <span id="copyFeedback" class="hidden text-xs text-dabase-mint font-bold bg-[#5EEAD4]/15 border border-[#5EEAD4]/30 px-2 py-0.5 rounded animate-pulse">
               <i class="fa-solid fa-check"></i> Copiado com Sucesso!
             </span>
           </div>
 
           <div class="flex flex-wrap gap-2">
-            <button type="button" onclick="copyToClipboard()" class="px-3 py-2 bg-white hover:bg-slate-100 text-slate-700 text-xs font-semibold rounded-md border border-slate-300 shadow-sm flex items-center gap-1.5 transition">
-              <i class="fa-solid fa-copy text-slate-500"></i> Copiar Checagem
+            <button type="button" onclick="copyToClipboard()" class="px-3 py-2 bg-dabase-hover hover:bg-white/15 text-dabase-main text-xs font-semibold rounded-md border border-white/15 shadow-sm flex items-center gap-1.5 transition">
+              <i class="fa-solid fa-copy text-dabase-orangeLight"></i> Copiar Checagem
             </button>
             <button type="button" onclick="shareWhatsApp()" class="px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-md shadow-sm flex items-center gap-1.5 transition">
               <i class="fa-brands fa-whatsapp text-sm"></i> WhatsApp
             </button>
-            <button type="button" onclick="shareTelegram()" class="px-3 py-2 bg-sky-500 hover:bg-sky-600 text-white text-xs font-semibold rounded-md shadow-sm flex items-center gap-1.5 transition">
+            <button type="button" onclick="shareTelegram()" class="px-3 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold rounded-md shadow-sm flex items-center gap-1.5 transition">
               <i class="fa-brands fa-telegram text-sm"></i> Telegram
             </button>
-            <button type="button" onclick="shareSMS()" class="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-md shadow-sm flex items-center gap-1.5 transition">
+            <button type="button" onclick="shareSMS()" class="px-3 py-2 bg-dabase-orange hover:bg-dabase-orangeHover text-white text-xs font-semibold rounded-md shadow-sm flex items-center gap-1.5 transition">
               <i class="fa-solid fa-comment-sms text-sm"></i> SMS
             </button>
-            <button type="button" onclick="shareEmail()" class="px-3 py-2 bg-slate-700 hover:bg-slate-800 text-white text-xs font-semibold rounded-md shadow-sm flex items-center gap-1.5 transition">
+            <button type="button" onclick="shareEmail()" class="px-3 py-2 bg-dabase-deep hover:bg-dabase-hover text-dabase-main text-xs font-semibold rounded-md border border-white/15 shadow-sm flex items-center gap-1.5 transition">
               <i class="fa-solid fa-envelope text-sm"></i> E-mail
             </button>
             <button type="button" onclick="shareInstagram()" class="px-3 py-2 bg-gradient-to-r from-purple-600 via-pink-600 to-amber-500 hover:opacity-90 text-white text-xs font-semibold rounded-md shadow-sm flex items-center gap-1.5 transition">
@@ -227,9 +256,9 @@
         </div>
 
         <!-- Rodapé do Card -->
-        <div class="pt-2 border-t border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between text-xs text-slate-400 gap-2">
-          <span>Órgão Fiscalizador: <strong id="baseOrigin" class="text-slate-600">-</strong></span>
-          <span>Regime: <strong>Imutável (Read-Only)</strong> | FENAJ & LAI</span>
+        <div class="pt-2 border-t border-white/10 flex flex-col sm:flex-row items-start sm:items-center justify-between text-xs text-dabase-dim gap-2">
+          <span>Órgão Fiscalizador: <strong id="baseOrigin" class="text-dabase-main">-</strong></span>
+          <span>Regime: <strong class="text-dabase-soft">Imutável (Read-Only)</strong> | FENAJ &amp; LAI</span>
         </div>
 
       </div>
@@ -237,11 +266,11 @@
 
   </main>
 
-  <!-- Rodapé Institucional -->
-  <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500">
+  <!-- Rodapé Institucional daBase. -->
+  <footer class="bg-dabase-navy border-t border-white/10 py-4 text-center text-xs text-dabase-dim">
     <div class="max-w-4xl mx-auto px-4 flex flex-col sm:flex-row justify-between items-center gap-2">
-      <span><strong>checaDaBase</strong> • Dados de bases públicas</span>
-      <span>Reconhecimento de Voz & Bases Oficiais Primárias</span>
+      <span><strong class="text-dabase-orange">da</strong><strong class="text-white">Base</strong><strong class="text-dabase-orange">.</strong> • Jornalismo com dados públicos</span>
+      <span>Reconhecimento de Voz &amp; Bases Oficiais Primárias</span>
     </div>
   </footer>
 
@@ -531,16 +560,16 @@
       if (active) {
         statusBox.classList.remove("hidden");
         statusBox.classList.add("flex");
-        micBtn.classList.add("bg-red-500", "text-white", "recording-active");
-        micBtn.classList.remove("bg-slate-100", "text-slate-700");
+        micBtn.classList.add("bg-red-600", "text-white", "recording-active");
+        micBtn.classList.remove("bg-dabase-hover", "text-dabase-main");
         micIcon.className = "fa-solid fa-microphone-lines text-white";
         micBtnText.textContent = "Parar Gravação";
       } else {
         statusBox.classList.add("hidden");
         statusBox.classList.remove("flex");
-        micBtn.classList.remove("bg-red-500", "text-white", "recording-active");
-        micBtn.classList.add("bg-slate-100", "text-slate-700");
-        micIcon.className = "fa-solid fa-microphone text-blue-700";
+        micBtn.classList.remove("bg-red-600", "text-white", "recording-active");
+        micBtn.classList.add("bg-dabase-hover", "text-dabase-main");
+        micIcon.className = "fa-solid fa-microphone text-dabase-orangeLight";
         micBtnText.textContent = "Ouvir / Falar";
       }
     }
@@ -1524,6 +1553,7 @@
       (audit.paragraphs || []).forEach(pInfo => {
         const p = document.createElement("p");
         const strong = document.createElement("strong");
+        strong.className = "text-dabase-main";
         strong.textContent = pInfo.title + " ";
         p.appendChild(strong);
         p.appendChild(document.createTextNode(pInfo.body));
@@ -1538,21 +1568,21 @@
         if (!validUrl) return;
 
         const item = document.createElement("div");
-        item.className = "p-3 bg-white border border-blue-100 rounded-md flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 shadow-sm hover:border-blue-300 transition";
+        item.className = "p-3 bg-dabase-deep border border-white/10 rounded-md flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-sm hover:border-[#5EEAD4]/40 transition";
 
         const left = document.createElement("div");
         const aTitle = document.createElement("a");
         aTitle.href = validUrl;
         aTitle.target = "_blank";
         aTitle.rel = "noopener noreferrer";
-        aTitle.className = "text-xs font-bold text-blue-700 hover:text-blue-900 hover:underline flex items-center gap-1.5";
+        aTitle.className = "text-xs font-bold text-dabase-mint hover:underline flex items-center gap-1.5";
         aTitle.textContent = link.nome + " ";
         const extIcon = document.createElement("i");
         extIcon.className = "fa-solid fa-arrow-up-right-from-square text-[10px]";
         aTitle.appendChild(extIcon);
 
         const descP = document.createElement("p");
-        descP.className = "text-[11px] text-slate-500 mt-0.5";
+        descP.className = "text-[11px] text-dabase-dim mt-0.5";
         descP.textContent = link.descricao;
 
         left.appendChild(aTitle);
@@ -1562,7 +1592,7 @@
         aBtn.href = validUrl;
         aBtn.target = "_blank";
         aBtn.rel = "noopener noreferrer";
-        aBtn.className = "text-[11px] text-blue-700 bg-blue-50 hover:bg-blue-100 font-semibold px-2.5 py-1 rounded border border-blue-200 self-start sm:self-center transition whitespace-nowrap flex items-center gap-1";
+        aBtn.className = "text-[11px] text-dabase-orangeLight bg-[#EA5822]/15 hover:bg-[#EA5822]/25 font-semibold px-2.5 py-1 rounded border border-[#EA5822]/40 self-start sm:self-center transition whitespace-nowrap flex items-center gap-1";
         aBtn.textContent = "Acessar Base ";
         const chevIcon = document.createElement("i");
         chevIcon.className = "fa-solid fa-chevron-right text-[9px]";
